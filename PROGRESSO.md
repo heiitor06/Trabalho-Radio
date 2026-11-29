@@ -71,6 +71,7 @@ Conferido no build de produção (`vite preview`) com o Chrome DevTools:
 - Capturas: C:\Users\Carlo\Downloads\Radio-Fourier-3D\v2-*.png
 - Fase 2 (2026-11-29, feita, sem publicar por pedido do Carlos): vista explodida do sistema (seis módulos, clique abre a etapa), régua Δf (lupa abaixo do deck, ampliação de 43× escrita; em 16 kHz destaca k = 683 e 684), vista frontal (lente de 8°), cena das ondas até uma picape 3D estilizada, brilho opcional no Cinema com desligamento automático abaixo de 42 fps.
 - Medições da fase 2 (Intel UHD, 1366×768): sistema 61 fps, cena das ondas 60, Cinema sem brilho 61, com brilho 61 parado; numa transição com partículas o brilho levou a 41 fps e se desligou sozinho, com aviso. Console limpo. 15 testes, tsc, oxlint e `npm audit` (0) ok.
+- Extras (2026-11-29): Comparar lado a lado (≥ 1100 px), gota e ondulação na sintonia (referência KIRA), ajustes de celular (fórmula fora do palco, ferramentas abaixo do 3D, cabeçalho que quebra, sistema em duas fileiras, cena das ondas com campo de visão horizontal constante), fundo do túnel imediato no clique, 8 testes Playwright (notebook e celular) passando, 5 animações WebP (C:\Users\Carlo\Downloads\Radio-Fourier-3D\videos\) e documento C:\Users\Carlo\Downloads\Radio-Fourier-antes-e-depois.pdf. Vídeo em MP4/WebM não foi gravado: exigiria baixar o ffmpeg do Playwright (aguardando ok do Carlos).
 - Capturas da fase 2: C:\Users\Carlo\Downloads\Radio-Fourier-3D\v3-*
 
 ## Pendências do Carlos

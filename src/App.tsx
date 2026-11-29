@@ -82,7 +82,8 @@ export default function App() {
         </Suspense>
       ) : null}
       {tunnel ? (
-        <Suspense fallback={null}>
+        // O fundo do túnel aparece no clique; o 3D entra assim que o módulo e o WebGL estão prontos.
+        <Suspense fallback={<div className="tunnel" role="presentation" />}>
           <TunnelTransition mode={labMode} onArrive={() => setView('lab')} onDone={() => setTunnel(false)} />
         </Suspense>
       ) : null}

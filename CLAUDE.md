@@ -15,6 +15,9 @@ Projeto acadêmico (Transformada de Fourier), não é site de cliente. Vite + Re
 - Fórmulas: KaTeX com `\htmlClass` (só esse comando liberado em `trust`) para revelar termos em sequência. No Comparar, H_AM/H_FM só aparecem depois de Revelar.
 - Ferramentas do palco (store: `frontal`, `ruler`, `systemView`, `bloom`): vista frontal muda a lente da câmera para 8°; a régua Δf (`DeltaRuler.tsx`) é uma lupa abaixo do deck com ampliação escrita; `SystemView.tsx` é conceitual; `Bloom.tsx` mede o fps e se desliga abaixo de 42. Texto 3D sem caracteres fora do latim (nada de Δ ou →).
 - `WavesScene.tsx`: cena das ondas até a picape estilizada (sem marca); a cabine pausa enquanto ela está aberta.
+- Testes de interface: `e2e/` (Playwright, `channel: 'chrome'`, sem baixar navegadores). Há dois botões "Rádio" na central (barra e tela inicial): nos testes use `.first()`.
+- `Ripple.tsx` (gota e ondulação) começa só quando o deck está visível. Comparar lado a lado: `compareLayout` no store, só a partir de 1100 px.
+- Gravações: o Playwright só grava vídeo com o ffmpeg dele (download); por isso `scripts/gravar-videos.mjs` captura quadros e monta WebP. O túnel só aparece nas capturas com o Chrome em janela (HEADED=1).
 - Renderizadores criados por `quietRenderer` (sem checagem síncrona de shaders).
 - Sem desfoque no `::backdrop` do laboratório: com o palco 3D animando, custava ~10 fps em GPU integrada.
 - Cores das estações: AM `#1eaece`, FM `#d78912` (validadas com o validador de paleta da skill dataviz no fundo escuro). Tokens em `src/index.css`; os canvas (dial e gráficos) repetem os mesmos hex.
