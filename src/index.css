@@ -348,6 +348,45 @@
     color: var(--ink-2);
     white-space: nowrap;
   }
+  .hint-mouse {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 10px;
+  }
+  @media (pointer: coarse) {
+    .hint-mouse {
+      display: none;
+    }
+  }
+  @media (max-width: 560px) {
+    .wide-only,
+    .brand-sub {
+      display: none;
+    }
+    .brand {
+      font-size: 22px;
+      white-space: nowrap;
+    }
+    .overlay-top {
+      padding: 14px 16px;
+    }
+  }
+  .hint-wrap {
+    display: block;
+    max-width: 230px;
+    border-radius: 12px;
+    white-space: normal;
+  }
+  .hint-wrap .hint-mouse {
+    display: inline;
+    margin: 0;
+  }
+  @media (pointer: coarse) {
+    .hint-wrap .hint-mouse {
+      display: none;
+    }
+  }
 
   /* Laboratório: analisador do receptor, aberto a partir do dial. */
   .lab-dialog {

@@ -118,7 +118,7 @@ export function plotSignal(canvas: HTMLCanvasElement, samples: ArrayLike<number>
     }
     for (let id = 0 as StationId; !musical && id < carriers.length; id = (id + 1) as StationId) {
       if (!highlightBand || id === channelId) {
-        label(`${STATIONS[id].mode} · ${STATIONS[id].short}`, x(carriers[id] / (fs / 2)), 16, 'center', STATIONS[id].color)
+        label(right - left < 420 ? STATIONS[id].mode : `${STATIONS[id].mode} · ${STATIONS[id].short}`, x(carriers[id] / (fs / 2)), 16, 'center', STATIONS[id].color)
       }
     }
     const columns = musical ? Math.floor((bandwidth * frameSize) / fs) + 1 : samples.length

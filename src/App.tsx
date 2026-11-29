@@ -42,6 +42,12 @@ export default function App() {
     setView('lab')
   }
 
+  const closeLab = () => {
+    setView(webgl ? 'central' : 'cockpit')
+    // Devolve o foco a quem abriu o laboratório.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-lab-opener]')?.focus())
+  }
+
   return (
     <div className={`app view-${view}`}>
       {webgl ? (
@@ -52,7 +58,7 @@ export default function App() {
         <FlatCabin onOpenLab={openLab} />
       )}
       {webgl ? <Overlay /> : null}
-      {view === 'lab' ? <Lab origin={labOrigin} onClose={() => setView(webgl ? 'central' : 'cockpit')} /> : null}
+      {view === 'lab' ? <Lab origin={labOrigin} onClose={closeLab} /> : null}
     </div>
   )
 }

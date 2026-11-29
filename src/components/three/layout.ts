@@ -11,12 +11,11 @@ export const D_REF = 10
 /** Unidades do mundo por pixel da foto, no painel, com a foto cobrindo a altura do campo de visão. */
 export const UNIT = (2 * D_REF * Math.tan((FOV * Math.PI) / 360)) / IMG_H
 /** Folga para o parallax não revelar as bordas da foto. */
-const OVERSCAN = 1.08
+const OVERSCAN = 1.22
 
 export const DEPTH = {
   outside: 30,
   dashboard: D_REF,
-  wheel: 8.8,
   near: 7.6,
 } as const
 

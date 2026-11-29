@@ -21,7 +21,7 @@ import { DIAL_MAX, DIAL_MIN, STATIONS } from '../../lib/stations'
 import { useRadio } from '../../store/radioStore'
 import { CentralUI, SCREEN_H, SCREEN_W } from '../hmi/CentralUI'
 import { coverScale, DEPTH, FOV, IMG_H, IMG_W, KNOBS, photoSize, photoToWorld, SCREEN_RECT } from './layout'
-import { dashboardMask, nearMask, wheelMask } from './masks'
+import { dashboardMask, nearMask } from './masks'
 
 const PHOTO = 'assets/toro-laboratorio.png'
 
@@ -72,13 +72,12 @@ function PhotoLayer({ photo, alpha, depth, order }: LayerProps) {
 function Cabin() {
   const photo = useTexture(PHOTO)
   photo.colorSpace = SRGBColorSpace
-  const masks = useMemo(() => ({ dashboard: dashboardMask(), wheel: wheelMask(), near: nearMask() }), [])
+  const masks = useMemo(() => ({ dashboard: dashboardMask(), near: nearMask() }), [])
   useEffect(() => () => Object.values(masks).forEach((m) => m.dispose()), [masks])
   return (
     <group>
       <PhotoLayer photo={photo} depth={DEPTH.outside} order={0} />
       <PhotoLayer photo={photo} alpha={masks.dashboard} depth={DEPTH.dashboard} order={1} />
-      <PhotoLayer photo={photo} alpha={masks.wheel} depth={DEPTH.wheel} order={4} />
       <PhotoLayer photo={photo} alpha={masks.near} depth={DEPTH.near} order={5} />
     </group>
   )
@@ -316,8 +315,21 @@ function Waves() {
 /** Câmera: cabine (com movimento de cabeça), inclinação até a central e laboratório. */
 function CameraRig() {
   const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
   const gl = useThree((s) => s.gl)
-  const { center, h } = useScreenFrame()
+  const { cover } = useScreenFrame()
+  const frame = useMemo(() => {
+    const depth = DEPTH.dashboard - 0.03
+    const top = SCREEN_RECT.y - 6
+    const bottom = KNOBS.volume.y + KNOBS.radius + 34
+    const left = KNOBS.volume.x - KNOBS.radius - 20
+    const right = KNOBS.tuning.x + KNOBS.radius + 20
+    return {
+      center: photoToWorld((left + right) / 2, (top + bottom) / 2, depth, cover),
+      w: photoSize(right - left, depth, cover),
+      h: photoSize(bottom - top, depth, cover),
+    }
+  }, [cover])
   const pointer = useRef({ x: 0, y: 0 })
   const look = useRef({ x: 0, y: 0 })
   const current = useMemo(() => ({ pos: new Vector3(), target: new Vector3(0, 0, -10) }), [])
@@ -338,8 +350,8 @@ function CameraRig() {
     }
     const move = (e: PointerEvent) => {
       if (!dragging || !e.buttons || knobGrab.active) return
-      look.current.x = Math.max(-1.2, Math.min(1.2, look.current.x - e.movementX * 0.004))
-      look.current.y = Math.max(-0.7, Math.min(0.7, look.current.y + e.movementY * 0.004))
+      look.current.x = Math.max(-0.6, Math.min(0.6, look.current.x - e.movementX * 0.003))
+      look.current.y = Math.max(-0.3, Math.min(0.3, look.current.y + e.movementY * 0.003))
     }
     const up = () => {
       dragging = false
@@ -362,15 +374,18 @@ function CameraRig() {
     const px = moving ? pointer.current.x : 0
     const py = moving ? pointer.current.y : 0
     if (view === 'cockpit') {
-      goalPos.set(px * 0.3, -py * 0.16, 0)
+      goalPos.set(px * 0.18, -py * 0.1, 0)
       goalTarget.set(look.current.x, look.current.y, -DEPTH.dashboard)
     } else {
       look.current = { x: 0, y: 0 }
-      // Distância para a tela ocupar ~80% da altura (um pouco mais perto no laboratório).
-      const fill = view === 'lab' ? 0.92 : 0.8
-      const distance = h / fill / (2 * Math.tan((FOV * Math.PI) / 360))
-      goalPos.set(center[0] + px * 0.04, center[1] - py * 0.03, center[2] + distance)
-      goalTarget.set(center[0], center[1], center[2])
+      // Enquadra a tela e os botões VOL/SINT logo abaixo dela (cabem também em telas estreitas).
+      const fill = view === 'lab' ? 0.98 : 0.96
+      const tan = Math.tan((FOV * Math.PI) / 360)
+      const byHeight = frame.h / fill / (2 * tan)
+      const byWidth = frame.w / fill / (2 * tan * (size.width / size.height))
+      const distance = Math.max(byHeight, byWidth)
+      goalPos.set(frame.center[0] + px * 0.04, frame.center[1] - py * 0.03, frame.center[2] + distance)
+      goalTarget.set(frame.center[0], frame.center[1], frame.center[2])
     }
     const k = moving ? 1 - Math.exp(-dt * 3.2) : 1
     current.pos.lerp(goalPos, k)
@@ -393,8 +408,11 @@ export default function Scene({ onOpenLab }: SceneProps) {
       dpr={[1, 1.75]}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       className="scene-canvas"
-      aria-label="Cabine da Fiat Toro num laboratório de engenharia, com a central multimídia ao centro do painel"
-      role="img"
+      onCreated={({ gl }) => {
+        // A descrição vai no <canvas>: no contêiner, role="img" esconderia a central (HTML) dos leitores de tela.
+        gl.domElement.setAttribute('role', 'img')
+        gl.domElement.setAttribute('aria-label', 'Cabine da Fiat Toro num laboratório de engenharia, com a central multimídia ao centro do painel')
+      }}
     >
       <color attach="background" args={['#07090b']} />
       <StudioEnvironment />

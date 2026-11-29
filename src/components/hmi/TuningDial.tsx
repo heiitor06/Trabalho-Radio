@@ -8,11 +8,11 @@ import { DIAL_MAX, DIAL_MIN, STATIONS, bandLabel, type StationId } from '../../l
 import { fractionToHz, hzToFraction, lockedStation, nearestStation } from '../../lib/tuning'
 import { useRadio } from '../../store/radioStore'
 
-const WIDTH = 592
-const HEIGHT = 236
+const WIDTH = 520
+const HEIGHT = 330
 const PAD_X = 22
 const BARS = 128
-const SCALE_Y = 186
+const SCALE_Y = 276
 const FRAME_MS = 64
 
 /**
@@ -45,7 +45,7 @@ export function TuningDial() {
     pen.setTransform(density, 0, 0, density, 0, 0)
     pen.clearRect(0, 0, WIDTH, HEIGHT)
     const x = (f: number) => PAD_X + hzToFraction(f) * (WIDTH - 2 * PAD_X)
-    const top = 34
+    const top = 50
     const bottom = SCALE_Y - 14
 
     // Janela do receptor da estação sintonizada (a máscara real).
@@ -78,9 +78,9 @@ export function TuningDial() {
       }
     } else {
       pen.fillStyle = '#8995a0'
-      pen.font = '500 15px Barlow, sans-serif'
-      pen.textAlign = 'center'
-      pen.fillText('Preparando as estações…', WIDTH / 2, (top + bottom) / 2)
+      pen.font = '500 22px Barlow, sans-serif'
+      pen.textAlign = 'left'
+      pen.fillText('Preparando…', PAD_X + 6, bottom - 10)
     }
 
     // Escala: o eixo de frequência.
@@ -91,18 +91,17 @@ export function TuningDial() {
       pen.fillStyle = major ? '#b4bec7' : '#56616b'
       pen.fillRect(x(khz * 1000), SCALE_Y, 1, major ? 10 : 5)
     }
-    pen.font = '500 14px "Barlow Condensed", sans-serif'
+    pen.font = '500 24px "Barlow Condensed", sans-serif'
     pen.textAlign = 'center'
     pen.fillStyle = '#b4bec7'
-    for (const khz of [4, 8, 12, 16, 20]) pen.fillText(String(khz), x(khz * 1000), SCALE_Y + 26)
+    for (const khz of [4, 8, 12, 16]) pen.fillText(String(khz), x(khz * 1000), SCALE_Y + 36)
     pen.textAlign = 'right'
-    pen.fillStyle = '#8995a0'
-    pen.fillText('kHz', WIDTH - 4, SCALE_Y + 26)
+    pen.fillText('20 kHz', x(20000) + 8, SCALE_Y + 36)
     pen.textAlign = 'center'
-    pen.font = '600 12px Barlow, sans-serif'
+    pen.font = '600 21px Barlow, sans-serif'
     for (const st of STATIONS) {
       pen.fillStyle = st.color
-      pen.fillText(`${st.mode} · ${st.short}`, x(st.carrier), 18)
+      pen.fillText(`${st.mode} · ${st.short}`, x(st.carrier), 21)
     }
 
     // Durante o arraste, o contorno da janela segue o ponteiro (tracejado: ainda não é a máscara).
@@ -221,12 +220,12 @@ export function TuningDial() {
           }
         }}
       />
-      <p className="text-center text-sm text-ink-2" aria-live="polite">
+      <p className="min-h-16 text-center text-2xl text-ink-2" aria-live="polite">
         {between ? (
-          <span className="text-ink">Entre estações · solte para sintonizar a mais próxima</span>
+          <span className="text-ink">Entre estações: solte para sintonizar</span>
         ) : (
           <>
-            Faixa do receptor <span style={{ color: STATIONS[station].color }}>{bandLabel(STATIONS[station])}</span> · arraste o ponteiro ou gire o botão SINT
+            Receptor em <span style={{ color: STATIONS[station].color }}>{bandLabel(STATIONS[station])}</span> · arraste ou gire SINT
           </>
         )}
       </p>

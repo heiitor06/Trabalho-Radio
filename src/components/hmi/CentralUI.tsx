@@ -82,7 +82,7 @@ function Home() {
             style={{ '--tint': a.tint } as React.CSSProperties}
           >
             <span className="app-icon">{a.icon}</span>
-            <span className="text-xl font-semibold">{a.label}</span>
+            <span className="text-2xl font-semibold">{a.label}</span>
           </button>
         ))}
       </div>
@@ -92,8 +92,8 @@ function Home() {
             <Radio size={26} aria-hidden="true" />
           </span>
           <span>
-            <small className="block text-sm text-ink-3">{playing ? 'Tocando agora' : 'Última sintonia'}</small>
-            <strong className="text-xl">{playing ? RadioMusic.tracks[station].title : STATIONS[station].name}</strong>
+            <small className="block text-lg text-ink-3">{playing ? 'Tocando agora' : 'Última sintonia'}</small>
+            <strong className="text-2xl">{playing ? RadioMusic.tracks[station].title : STATIONS[station].name}</strong>
           </span>
         </span>
         <ChevronRight size={24} aria-hidden="true" />
@@ -114,7 +114,7 @@ function RadioChoices() {
     <div className="flex h-full flex-col gap-6 p-8">
       <div>
         <h2 className="font-cond text-5xl font-semibold text-ink">Rádio</h2>
-        <p className="mt-1 text-lg text-ink-2">Escolha uma estação</p>
+        <p className="mt-1 text-2xl text-ink-2">Escolha uma estação</p>
       </div>
       {[STATIONS[1], STATIONS[0]].map((s) => {
         const track = RadioMusic.tracks[s.id]
@@ -129,8 +129,8 @@ function RadioChoices() {
             <img src={track.cover} alt="" className="size-24 rounded-lg object-cover" />
             <span className="flex-1 text-left">
               <strong className="font-cond block text-4xl font-semibold" style={{ color: s.color }}>{s.mode} · {s.carrier / 1000} kHz</strong>
-              <b className="block text-xl text-ink">{s.name}</b>
-              <small className="text-base text-ink-3">{track.title}</small>
+              <b className="block text-2xl text-ink">{s.name}</b>
+              <small className="text-xl text-ink-2">{track.title}</small>
             </span>
             <ChevronRight size={28} aria-hidden="true" />
           </button>
@@ -146,8 +146,8 @@ function PrepBar() {
   const fraction = prep.total ? prep.done / prep.total : 0
   return (
     <div className="grid gap-2" role="status">
-      <div className="flex justify-between text-sm text-ink-2">
-        <span>{prep.status === 'error' ? 'Falha ao preparar as estações' : 'Preparando as duas estações (FFT, filtro e demodulação)'}</span>
+      <div className="flex justify-between gap-3 text-lg text-ink-2">
+        <span>{prep.status === 'error' ? 'Falha ao preparar as estações' : 'Preparando as estações (FFT, filtro, demodulação)'}</span>
         <span className="font-mono">{prep.done} de {prep.total}</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -170,17 +170,17 @@ function Player({ onOpenLab }: CentralUIProps) {
   return (
     <div className="flex h-full flex-col gap-5 p-7" style={{ '--station': s.color } as React.CSSProperties}>
       <div className="flex items-center justify-between">
-        <button type="button" onClick={() => set({ radioScreen: 'choices' })} className="hmi-button h-12 gap-1 pr-4 pl-2 text-lg">
+        <button type="button" onClick={() => set({ radioScreen: 'choices' })} className="hmi-button h-14 gap-1 pr-5 pl-3 text-2xl">
           <ChevronLeft size={22} aria-hidden="true" /> Estações
         </button>
-        <button type="button" disabled={!ready} onClick={onOpenLab} className="hmi-button h-12 px-4 text-lg">
+        <button type="button" disabled={!ready} onClick={onOpenLab} data-lab-opener className="hmi-button h-14 px-5 text-2xl">
           Visualizar Fourier ↗
         </button>
       </div>
 
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold tracking-[0.18em] text-ink-2 uppercase">{s.mode} · {s.name}</p>
+          <p className="text-xl font-semibold tracking-[0.12em] text-ink-2 uppercase">{s.mode} · {s.name}</p>
           <p className="font-cond leading-none font-semibold" style={{ color: s.color }}>
             <span className="text-[120px]">{s.carrier / 1000}</span>
             <span className="ml-2 text-4xl">kHz</span>
@@ -204,8 +204,8 @@ function Player({ onOpenLab }: CentralUIProps) {
       <div className="flex items-center gap-4 rounded-xl border border-white/8 bg-white/4 p-3">
         <img src={track.cover} alt="" className="size-16 rounded-lg object-cover" />
         <div className="min-w-0">
-          <h3 className="truncate text-2xl font-semibold text-ink">{track.title}</h3>
-          <p className="truncate text-ink-3">{track.credit} · {track.instrument}</p>
+          <h3 className="truncate text-3xl font-semibold text-ink">{track.title}</h3>
+          <p className="truncate text-2xl text-ink-2">{track.credit} · {track.instrument}</p>
         </div>
       </div>
 
@@ -225,9 +225,9 @@ function Player({ onOpenLab }: CentralUIProps) {
           onChange={(e) => setVolume(Number(e.target.value))}
           className="range w-full"
         />
-        <output htmlFor="volume" className="w-14 text-right font-mono text-ink-2">{volume}%</output>
+        <output htmlFor="volume" className="w-20 text-right font-mono text-xl text-ink-2">{volume}%</output>
       </div>
-      <p role="status" className="text-ink-2">{message}</p>
+      <p role="status" className="min-h-8 text-2xl text-ink-2">{message}</p>
     </div>
   )
 }
@@ -238,7 +238,7 @@ function ExtraApp({ app }: { app: AppId }) {
       <div className="flex h-full flex-col gap-4 p-8">
         <h2 className="font-cond text-5xl font-semibold text-ink">Brasil</h2>
         <img src="assets/brasil.svg" alt="Contorno do Brasil" className="gps-map mx-auto max-h-[620px]" />
-        <p className="text-ink-3">Mapa demonstrativo · IBGE</p>
+        <p className="text-xl text-ink-2">Mapa demonstrativo · IBGE</p>
       </div>
     )
   }
@@ -246,7 +246,7 @@ function ExtraApp({ app }: { app: AppId }) {
   return (
     <div className="flex h-full flex-col gap-4 p-8">
       <h2 className="font-cond text-5xl font-semibold text-ink">{content[0]}</h2>
-      <p className="text-xl text-ink-2">{content[1]}</p>
+      <p className="text-2xl text-ink-2">{content[1]}</p>
     </div>
   )
 }
@@ -260,7 +260,11 @@ export function CentralUI({ onOpenLab }: CentralUIProps) {
     <div className="central" style={{ width: SCREEN_W, height: SCREEN_H, '--station': STATIONS[station].color } as React.CSSProperties}>
       <Dock />
       <main className="relative min-w-0 flex-1">
-        <div className="absolute top-5 right-7 font-semibold tracking-[0.3em] text-ink-3" translate="no">TORO</div>
+        {app === 'home' ? (
+          <div className="absolute top-6 right-7 text-lg font-semibold tracking-[0.3em] text-ink-3" translate="no">
+            TORO
+          </div>
+        ) : null}
         {app === 'home' ? <Home /> : null}
         {app === 'radio' ? (radioScreen === 'choices' ? <RadioChoices /> : <Player onOpenLab={onOpenLab} />) : null}
         {app !== 'home' && app !== 'radio' ? <ExtraApp app={app} /> : null}

@@ -40,19 +40,6 @@ export const dashboardMask = () =>
     pen.fill()
   })
 
-/** Volante: o aro e o miolo, sem a abertura onde aparece o quadro de instrumentos. */
-export const wheelMask = () =>
-  mask(5, (pen) => {
-    pen.fillStyle = '#fff'
-    pen.beginPath()
-    pen.ellipse(440, 422, 186, 182, 0, 0, Math.PI * 2)
-    pen.fill()
-    pen.fillStyle = '#000'
-    pen.beginPath()
-    pen.ellipse(440, 336, 142, 84, 0, 0, Math.PI * 2)
-    pen.fill()
-  })
-
 /** Bancos, console e portas na parte de baixo: a camada mais próxima. */
 export const nearMask = () =>
   mask(24, (pen) => {
