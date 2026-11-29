@@ -1,0 +1,492 @@
+@import 'tailwindcss';
+
+/* Cabine noturna num laboratório de engenharia: grafite, vidro fumê e luz das estações.
+   AM = ciano, FM = âmbar; a mesma cor no dial, no espectro, nos botões e na luz da tela. */
+:root {
+  color-scheme: dark;
+  --bg: #0e1114;
+  --panel: #1a1f24;
+  --glass: #2a3138;
+  --line: #26303a;
+  --line-2: #3a4651;
+  --ink: #e8ecef;
+  --ink-2: #b4bec7;
+  --ink-3: #8995a0;
+  --am: #46c8e8;
+  --fm: #f2a23a;
+  --ok: #5fd39a;
+  --needle: #f4f1ea;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-glass: var(--glass);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-am: var(--am);
+  --color-fm: var(--fm);
+  --color-ok: var(--ok);
+  --font-sans: Barlow, ui-sans-serif, system-ui, sans-serif;
+  --font-cond: 'Barlow Condensed', Barlow, ui-sans-serif, sans-serif;
+  --font-mono: 'Azeret Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--fm) 45%, transparent);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--needle);
+    outline-offset: 3px;
+  }
+  * {
+    scrollbar-color: var(--line-2) transparent;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .app {
+    position: fixed;
+    inset: 0;
+    background: #07090b;
+  }
+  .scene-canvas {
+    position: absolute !important;
+    inset: 0;
+  }
+  .scene-loading {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--ink-3);
+  }
+
+  /* Botões da central: superfície física que afunda ao toque. */
+  .hmi-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    border: 1px solid rgb(255 255 255 / 0.09);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.03));
+    color: var(--ink);
+    font-weight: 500;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 6px 14px -8px rgb(0 0 0 / 0.8);
+    transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 160ms, box-shadow 160ms, border-color 160ms;
+  }
+  .hmi-button:hover:not(:disabled) {
+    border-color: rgb(255 255 255 / 0.18);
+    background-color: rgb(255 255 255 / 0.04);
+  }
+  .hmi-button:active:not(:disabled) {
+    transform: translateY(1px) scale(0.975);
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.6) inset;
+  }
+  .hmi-button:disabled {
+    opacity: 0.42;
+  }
+  .hmi-button[aria-pressed='true'] {
+    border-color: var(--station, var(--needle));
+    background-color: color-mix(in srgb, var(--station, var(--needle)) 16%, transparent);
+  }
+  .hmi-primary {
+    background: var(--needle);
+    color: #101316;
+    border-color: transparent;
+    font-weight: 600;
+  }
+  .hmi-primary:hover:not(:disabled) {
+    background: #ffffff;
+  }
+
+  /* Central multimídia: vidro escuro com a interface do sistema. */
+  .central-host {
+    pointer-events: auto;
+  }
+  .central {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    border-radius: 22px;
+    background:
+      radial-gradient(120% 60% at 80% 0%, color-mix(in srgb, var(--station) 16%, transparent), transparent 60%),
+      linear-gradient(180deg, #151a1f, #0c0f12);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    user-select: none;
+  }
+  .screen-glare {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, rgb(255 255 255 / 0.07) 0%, rgb(255 255 255 / 0.02) 28%, transparent 46%);
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  }
+  .screen-enter {
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    background: transparent;
+  }
+  .screen-enter:hover {
+    box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--needle) 60%, transparent);
+  }
+  .dock-button {
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    color: var(--tint);
+    background: rgb(255 255 255 / 0.04);
+    transition: transform 120ms, background-color 160ms;
+  }
+  .dock-button:active {
+    transform: scale(0.94);
+  }
+  .dock-button[aria-current='page'] {
+    background: color-mix(in srgb, var(--tint) 20%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent);
+  }
+  .app-tile {
+    flex-direction: column;
+    gap: 14px;
+    height: 170px;
+    border-radius: 22px;
+  }
+  .app-icon {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    color: #0c0f12;
+    background: var(--tint);
+    box-shadow: 0 8px 18px -10px var(--tint);
+  }
+  .station-card {
+    justify-content: flex-start;
+    gap: 20px;
+    padding: 18px;
+    border-radius: 22px;
+    border-color: color-mix(in srgb, var(--station) 30%, transparent);
+  }
+  .play-button {
+    display: grid;
+    place-items: center;
+    width: 112px;
+    height: 112px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    color: #0c0f12;
+    background: var(--station);
+    box-shadow: 0 14px 30px -14px var(--station), inset 0 2px 0 rgb(255 255 255 / 0.35);
+    transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 160ms;
+  }
+  .play-button:active:not(:disabled) {
+    transform: scale(0.94);
+    filter: brightness(0.92);
+  }
+  .play-button:disabled {
+    opacity: 0.5;
+  }
+  .dial-canvas {
+    border-radius: 16px;
+    background: linear-gradient(180deg, #0a0d10, #11161b);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .gps-map {
+    filter: invert(85%) sepia(35%) saturate(500%) hue-rotate(94deg);
+  }
+
+  /* Controles deslizantes no tom da cabine. */
+  .range {
+    appearance: none;
+    height: 34px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--station, var(--needle)) 0 0) no-repeat, rgb(255 255 255 / 0.12);
+  }
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+    border-radius: 999px;
+    background: var(--needle);
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.55);
+  }
+  .range::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.12);
+  }
+  .range::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--needle);
+  }
+
+  /* Sobreposições da cabine. */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .overlay > *,
+  .overlay-top > * {
+    pointer-events: auto;
+  }
+  .overlay-top {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgb(7 9 11 / 0.75), transparent);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-cond);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .brand-mark {
+    width: 26px;
+    height: 16px;
+    background:
+      linear-gradient(var(--am), var(--am)) 0 100% / 4px 40% no-repeat,
+      linear-gradient(var(--am), var(--am)) 7px 100% / 4px 80% no-repeat,
+      linear-gradient(var(--fm), var(--fm)) 14px 100% / 4px 100% no-repeat,
+      linear-gradient(var(--fm), var(--fm)) 21px 100% / 4px 55% no-repeat;
+  }
+  .overlay-button {
+    background-color: rgb(14 17 20 / 0.72);
+  }
+  .prep-pill {
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: rgb(14 17 20 / 0.8);
+    padding: 10px 14px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .waves-note {
+    position: absolute;
+    top: 96px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: min(560px, calc(100% - 32px));
+    border-radius: 12px;
+    border: 1px dashed var(--line-2);
+    background: rgb(14 17 20 / 0.82);
+    padding: 8px 14px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .overlay-bottom {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    background: rgb(7 9 11 / 0.72);
+    padding: 6px 14px;
+    font-size: 14px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  /* Laboratório: analisador do receptor, aberto a partir do dial. */
+  .lab-dialog {
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+  }
+  .lab-dialog::backdrop {
+    background: rgb(4 6 8 / 0.62);
+    backdrop-filter: blur(6px);
+  }
+  .lab-panel {
+    position: absolute;
+    inset: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 20px;
+    border: 1px solid var(--line-2);
+    background: linear-gradient(180deg, #11161a, #0b0e11);
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9);
+  }
+  .lab-step {
+    min-height: 44px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    padding: 0 14px;
+    text-align: left;
+    font-size: 15px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .lab-step:hover {
+    color: var(--ink);
+    background: rgb(255 255 255 / 0.04);
+  }
+  .lab-step[aria-current='step'] {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .station-toggle[aria-pressed='true'] {
+    color: var(--ink);
+  }
+  .reading {
+    background: var(--panel);
+    padding: 10px 14px;
+  }
+  .reading dt {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .reading dd {
+    margin: 2px 0 0;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+  }
+  .plot-figure {
+    margin: 0;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: #090c0e;
+    padding: 12px 12px 4px;
+  }
+  .plot-figure figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 6px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .plot-figure canvas {
+    display: block;
+    width: 100%;
+    height: clamp(200px, 30vh, 300px);
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .plot-reading {
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.05);
+    padding: 2px 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .calc {
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 14px 18px;
+  }
+  .calc summary {
+    cursor: pointer;
+    margin-bottom: 8px;
+    color: var(--ink-2);
+  }
+  .calc-formula {
+    margin: 6px 0;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--accent);
+    white-space: pre-wrap;
+  }
+
+  /* Sem WebGL. */
+  .flat-cabin {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    height: 100%;
+    padding: 16px;
+    background: center / cover no-repeat;
+  }
+  .flat-note {
+    max-width: 640px;
+    border-radius: 12px;
+    background: rgb(7 9 11 / 0.85);
+    padding: 8px 14px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

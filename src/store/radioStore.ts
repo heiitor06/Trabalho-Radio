@@ -1,0 +1,67 @@
+import { create } from 'zustand'
+import type { StationId } from '../lib/stations'
+import { STATIONS } from '../lib/stations'
+
+/** Onde a câmera está: cabine inteira, de frente para a central, ou no laboratório. */
+export type View = 'cockpit' | 'central' | 'lab'
+export type AppId = 'home' | 'radio' | 'musica' | 'gps' | 'email'
+export type Stage = 0 | 1 | 2 | 3
+
+export interface Prep {
+  status: 'idle' | 'loading' | 'ready' | 'error'
+  done: number
+  total: number
+  /** Gravações WAV ou, se elas falharem, as partituras sintetizadas. */
+  source: 'gravacoes' | 'partituras' | null
+}
+
+interface RadioState {
+  view: View
+  app: AppId
+  radioScreen: 'choices' | 'player'
+  station: StationId
+  playing: boolean
+  /** Pedido de reprodução em andamento (o botão fica ocupado). */
+  starting: boolean
+  volume: number
+  message: string
+  prep: Prep
+  /** Ponteiro do dial (Hz) e se o usuário está arrastando. */
+  needleHz: number
+  dragging: boolean
+  stage: Stage
+  comparing: boolean
+  revealed: boolean
+  /** Cursor de leitura do laboratório, 0 a 1024 (como no protótipo). */
+  probe: number
+  waves: boolean
+  touchSound: boolean
+
+  setView: (view: View) => void
+  openApp: (app: AppId) => void
+  set: (patch: Partial<RadioState>) => void
+}
+
+export const useRadio = create<RadioState>((set) => ({
+  view: 'cockpit',
+  app: 'home',
+  radioScreen: 'choices',
+  station: 0,
+  playing: false,
+  starting: false,
+  volume: 65,
+  message: 'Pronto para ouvir',
+  prep: { status: 'idle', done: 0, total: 8, source: null },
+  needleHz: STATIONS[0].carrier,
+  dragging: false,
+  stage: 0,
+  comparing: false,
+  revealed: false,
+  probe: 341,
+  waves: false,
+  touchSound: false,
+
+  setView: (view) => set({ view }),
+  openApp: (app) => set(app === 'radio' ? { app, radioScreen: 'choices' } : { app }),
+  set: (patch) => set(patch),
+}))
