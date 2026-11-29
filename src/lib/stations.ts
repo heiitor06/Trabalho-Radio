@@ -16,8 +16,8 @@ export interface Station {
 }
 
 export const STATIONS: readonly [Station, Station] = [
-  { id: 0, mode: 'AM', name: 'Rádio UEMA', short: 'UEMA', carrier: RadioDSP.carriers[0], halfBand: RadioDSP.halfBands[0], color: '#46c8e8' },
-  { id: 1, mode: 'FM', name: 'Rádio Horizonte', short: 'Horizonte', carrier: RadioDSP.carriers[1], halfBand: RadioDSP.halfBands[1], color: '#f2a23a' },
+  { id: 0, mode: 'AM', name: 'Rádio UEMA', short: 'UEMA', carrier: RadioDSP.carriers[0], halfBand: RadioDSP.halfBands[0], color: '#1eaece' },
+  { id: 1, mode: 'FM', name: 'Rádio Horizonte', short: 'Horizonte', carrier: RadioDSP.carriers[1], halfBand: RadioDSP.halfBands[1], color: '#d78912' },
 ]
 
 /** Faixa de frequências do dial (Hz): a mesma do espectro compacto do protótipo. */

@@ -12,8 +12,8 @@
   --ink: #e8ecef;
   --ink-2: #b4bec7;
   --ink-3: #8995a0;
-  --am: #46c8e8;
-  --fm: #f2a23a;
+  --am: #1eaece;
+  --fm: #d78912;
   --ok: #5fd39a;
   --needle: #f4f1ea;
 }
@@ -63,6 +63,7 @@
   button {
     cursor: pointer;
     touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   button:disabled {
     cursor: not-allowed;
@@ -279,7 +280,7 @@
     justify-content: space-between;
     align-items: flex-start;
     gap: 16px;
-    padding: 20px 24px;
+    padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 20px max(24px, env(safe-area-inset-left));
     pointer-events: none;
     background: linear-gradient(180deg, rgb(7 9 11 / 0.75), transparent);
   }
@@ -329,7 +330,7 @@
   }
   .overlay-bottom {
     position: absolute;
-    bottom: 28px;
+    bottom: max(28px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -405,6 +406,7 @@
     backdrop-filter: blur(6px);
   }
   .lab-panel {
+    overscroll-behavior: contain;
     position: absolute;
     inset: 16px;
     display: flex;

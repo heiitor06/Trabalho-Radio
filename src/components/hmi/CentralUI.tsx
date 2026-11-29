@@ -25,7 +25,7 @@ function Clock() {
 }
 
 const APPS: { id: AppId; label: string; icon: ReactNode; tint: string }[] = [
-  { id: 'radio', label: 'Rádio', icon: <Radio size={30} aria-hidden="true" />, tint: '#f2a23a' },
+  { id: 'radio', label: 'Rádio', icon: <Radio size={30} aria-hidden="true" />, tint: '#d78912' },
   { id: 'musica', label: 'Música', icon: <Music size={30} aria-hidden="true" />, tint: '#e86a8a' },
   { id: 'gps', label: 'GPS', icon: <Map size={30} aria-hidden="true" />, tint: '#5fd39a' },
   { id: 'email', label: 'E-mail', icon: <Mail size={30} aria-hidden="true" />, tint: '#7aa7ff' },
@@ -126,7 +126,7 @@ function RadioChoices() {
             className="hmi-button station-card"
             style={{ '--station': s.color } as React.CSSProperties}
           >
-            <img src={track.cover} alt="" className="size-24 rounded-lg object-cover" />
+            <img src={track.cover} alt="" width={96} height={96} className="size-24 rounded-lg object-cover" />
             <span className="flex-1 text-left">
               <strong className="font-cond block text-4xl font-semibold" style={{ color: s.color }}>{s.mode} · {s.carrier / 1000} kHz</strong>
               <b className="block text-2xl text-ink">{s.name}</b>
@@ -202,7 +202,7 @@ function Player({ onOpenLab }: CentralUIProps) {
       </div>
 
       <div className="flex items-center gap-4 rounded-xl border border-white/8 bg-white/4 p-3">
-        <img src={track.cover} alt="" className="size-16 rounded-lg object-cover" />
+        <img src={track.cover} alt="" width={64} height={64} className="size-16 rounded-lg object-cover" />
         <div className="min-w-0">
           <h3 className="truncate text-3xl font-semibold text-ink">{track.title}</h3>
           <p className="truncate text-2xl text-ink-2">{track.credit} · {track.instrument}</p>
@@ -237,7 +237,7 @@ function ExtraApp({ app }: { app: AppId }) {
     return (
       <div className="flex h-full flex-col gap-4 p-8">
         <h2 className="font-cond text-5xl font-semibold text-ink">Brasil</h2>
-        <img src="assets/brasil.svg" alt="Contorno do Brasil" className="gps-map mx-auto max-h-[620px]" />
+        <img src="assets/brasil.svg" alt="Contorno do Brasil" width={480} height={480} className="gps-map mx-auto h-auto max-h-[620px] w-auto" />
         <p className="text-xl text-ink-2">Mapa demonstrativo · IBGE</p>
       </div>
     )

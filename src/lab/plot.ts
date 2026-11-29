@@ -62,7 +62,7 @@ export function plotSignal(canvas: HTMLCanvasElement, samples: ArrayLike<number>
   const bottom = height - 28
   const x = (fraction: number) => left + fraction * (right - left)
   const y = (fraction: number) => bottom - fraction * (bottom - top)
-  pen.font = '11px "Azeret Mono", ui-monospace, monospace'
+  pen.font = '500 13px "Barlow Condensed", ui-sans-serif, sans-serif'
   const label = (value: string, px: number, py: number, align: CanvasTextAlign = 'center', color = INK) => {
     pen.fillStyle = color
     pen.textAlign = align

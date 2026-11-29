@@ -209,9 +209,9 @@ export function Lab({ origin, onClose }: LabProps) {
             ))}
           </nav>
 
-          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-5 lg:px-7">
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-5 lg:px-7">
             <div className="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-panel px-4 py-3">
-              <img src={track.cover} alt="" className="size-12 rounded-md object-cover" />
+              <img src={track.cover} alt="" width={48} height={48} className="size-12 rounded-md object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-ink">{track.title}</p>
                 <p className="truncate text-sm text-ink-3">{track.credit} · {track.instrument}</p>
