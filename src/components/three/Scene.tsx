@@ -22,6 +22,7 @@ import { useRadio } from '../../store/radioStore'
 import { CentralUI, SCREEN_H, SCREEN_W } from '../hmi/CentralUI'
 import { coverScale, DEPTH, FOV, IMG_H, IMG_W, KNOBS, photoSize, photoToWorld, SCREEN_RECT } from './layout'
 import { dashboardMask, nearMask } from './masks'
+import { Transmissions } from './Transmissions'
 
 const PHOTO = 'assets/toro-laboratorio.png'
 
@@ -261,57 +262,6 @@ function Knob({ kind }: KnobProps) {
 }
 
 /** Ondas de rádio desenhadas fora do carro. Ilustração didática, fora de escala. */
-function Waves() {
-  const cover = useCover()
-  const visible = useRadio((s) => s.waves)
-  const texture = useMemo(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 256
-    const pen = canvas.getContext('2d')!
-    pen.strokeStyle = '#fff'
-    pen.lineWidth = 6
-    pen.beginPath()
-    pen.arc(128, 128, 118, 0, Math.PI * 2)
-    pen.stroke()
-    return new CanvasTexture(canvas)
-  }, [])
-  const rings = useRef<Mesh[]>([])
-  const sources = [
-    { station: 0, at: photoToWorld(420, 120, DEPTH.outside - 1, cover) },
-    { station: 1, at: photoToWorld(1120, 120, DEPTH.outside - 1, cover) },
-  ]
-  const size = photoSize(520, DEPTH.outside, cover)
-  useFrame(({ clock }) => {
-    rings.current.forEach((mesh, i) => {
-      if (!mesh) return
-      const phase = (clock.elapsedTime / 3.2 + (i % 4) / 4) % 1
-      const scale = motionAllowed() ? 0.1 + phase : 0.4 + (i % 4) * 0.18
-      mesh.scale.setScalar(scale)
-      ;(mesh.material as MeshBasicMaterial).opacity = (motionAllowed() ? 1 - phase : 0.5) * 0.55
-    })
-  })
-  if (!visible) return null
-  return (
-    <group>
-      {sources.flatMap((source, s) =>
-        [0, 1, 2, 3].map((k) => (
-          <mesh
-            key={`${s}-${k}`}
-            ref={(m) => {
-              if (m) rings.current[s * 4 + k] = m
-            }}
-            position={source.at}
-            renderOrder={0.5}
-          >
-            <planeGeometry args={[size, size]} />
-            <meshBasicMaterial map={texture} color={STATIONS[source.station].color} transparent blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
-          </mesh>
-        )),
-      )}
-    </group>
-  )
-}
-
 /** Câmera: cabine (com movimento de cabeça), inclinação até a central e laboratório. */
 function CameraRig() {
   const camera = useThree((s) => s.camera)
@@ -412,6 +362,7 @@ export default function Scene({ onOpenLab }: SceneProps) {
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       className="scene-canvas"
       onCreated={({ gl }) => {
+        gl.debug.checkShaderErrors = false
         // A descrição vai no <canvas>: no contêiner, role="img" esconderia a central (HTML) dos leitores de tela.
         gl.domElement.setAttribute('role', 'img')
         gl.domElement.setAttribute('aria-label', 'Cabine da Fiat Toro num laboratório de engenharia, com a central multimídia ao centro do painel')
@@ -422,7 +373,7 @@ export default function Scene({ onOpenLab }: SceneProps) {
       <ambientLight intensity={0.5} />
       <directionalLight position={[2, 4, 3]} intensity={1.2} />
       <Cabin />
-      <Waves />
+      <Transmissions />
       <CentralDisplay onOpenLab={onOpenLab} />
       <Knob kind="volume" />
       <Knob kind="tuning" />

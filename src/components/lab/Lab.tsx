@@ -1,14 +1,19 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { broadcast, freeze, position, selectStation, toggle } from '../../audio/engine'
 import { RadioDSP } from '../../dsp/radio'
 import { RadioMusic } from '../../dsp/music'
-import { plotSignal, PLOT_LEFT, PLOT_RIGHT, PROBE_MAX, type PlotReading } from '../../lab/plot'
+import { computeLabFrame, publishFrame, type PanelId } from '../../lab/frame'
+import { plotSignal, PLOT_LEFT, PLOT_RIGHT, PROBE_MAX } from '../../lab/plot'
 import { STAGE_BUTTONS, stageText } from '../../lab/texts'
 import { trackTime } from '../../lib/format'
 import { STATIONS } from '../../lib/stations'
 import { useRadio, type Stage } from '../../store/radioStore'
 import { motionAllowed } from '../../lib/motion'
+import { hasWebGL } from '../../lib/webgl'
+
+// O palco 3D usa three.js: carrega à parte, só quando o laboratório abre.
+const LabStage = lazy(() => import('../../lab3d/LabStage'))
 
 interface LabProps {
   /** Retângulo do dial na tela: o laboratório se abre a partir dele. */
@@ -17,6 +22,12 @@ interface LabProps {
 }
 
 const FRAME_MS = 64
+/** Proporção e altura máxima do palco 3D conforme o número de decks empilhados. */
+const STAGE_SIZE = [
+  { aspectRatio: '16 / 7.4', maxHeight: 'min(560px, 60vh)' },
+  { aspectRatio: '16 / 11.5', maxHeight: 'min(820px, 78vh)' },
+  { aspectRatio: '16 / 15.5', maxHeight: 'min(1060px, 90vh)' },
+]
 
 /** Laboratório de Fourier: as quatro etapas do receptor, com os sinais reais da reprodução. */
 export function Lab({ origin, onClose }: LabProps) {
@@ -40,63 +51,41 @@ export function Lab({ origin, onClose }: LabProps) {
   const playing = useRadio((s) => s.playing)
   const starting = useRadio((s) => s.starting)
   const prep = useRadio((s) => s.prep)
+  const labView = useRadio((s) => s.labView)
   const set = useRadio((s) => s.set)
+  const [webgl] = useState(hasWebGL)
+  const view3d = webgl && labView === '3d'
   const text = stageText(stage, station, comparing, revealed)
   const track = RadioMusic.tracks[station]
   const showAfter = stage >= 2 && !(comparing && !revealed)
   const showFm = comparing && revealed
+  const decks = 1 + (showAfter ? 1 : 0) + (showFm ? 1 : 0)
 
+  // Um quadro por vez: os mesmos sinais alimentam as leituras, o gráfico plano e o palco 3D.
   const render = useCallback(() => {
     const data = broadcast()
     const state = useRadio.getState()
-    if (!data || !mainPlot.current) return
-    const t = position()
-    const index = Math.floor(t * RadioDSP.fs)
-    const channel = data.stations[state.station]
-    const audioSpectrum = RadioDSP.analyze(channel.audio, index)
-    const hz = RadioDSP.peakHz(audioSpectrum)
-    if (pitch.current) pitch.current.textContent = hz === null ? '—' : `${Math.round(hz)} Hz`
-    if (elapsed.current) elapsed.current.textContent = trackTime(t)
-    const base = { stage: state.stage, station: state.station, index, probe: state.probe }
-    const spectral = state.stage === 1 || state.stage === 2
-    const mainData = spectral ? RadioDSP.analyze(data.samples, index) : state.stage === 0 ? data.samples : channel.audio
-    const readings: (PlotReading | null)[] = []
-    const write = (span: HTMLSpanElement | null, reading: PlotReading | null) => {
-      if (span && reading) span.textContent = reading.point
-      readings.push(reading)
+    if (!data) return
+    const frame = computeLabFrame(data, state, position())
+    publishFrame(frame)
+    if (pitch.current) pitch.current.textContent = frame.pitch === null ? '—' : `${Math.round(frame.pitch)} Hz`
+    if (elapsed.current) elapsed.current.textContent = trackTime(frame.time)
+    const spans: Record<PanelId, HTMLSpanElement | null> = { main: mainReading.current, after: afterReading.current, fm: fmReading.current }
+    const canvases: Record<PanelId, HTMLCanvasElement | null> = { main: mainPlot.current, after: afterPlot.current, fm: fmPlot.current }
+    for (const panel of frame.panels) {
+      const span = spans[panel.id]
+      if (span) span.textContent = panel.reading.point
+      const canvas = canvases[panel.id]
+      if (state.labView === '2d' && canvas) plotSignal(canvas, panel.data, panel.options)
     }
-    write(mainReading.current, plotSignal(mainPlot.current, mainData, {
-      ...base,
-      isSpectrum: spectral,
-      durationMs: state.stage === 0 ? 2 : 12,
-      highlightBand: state.stage === 2 && !state.comparing,
-    }))
-    if (afterPlot.current) {
-      if (state.stage === 3) {
-        write(afterReading.current, plotSignal(afterPlot.current, audioSpectrum, { ...base, isSpectrum: true, durationMs: 0 }))
-      } else if (state.comparing && state.revealed) {
-        write(afterReading.current, plotSignal(afterPlot.current, RadioDSP.analyze(data.stations[0].filtered, index), {
-          ...base, isSpectrum: true, durationMs: 0, highlightBand: true, channelId: 0,
-        }))
-      } else if (state.stage === 2 && !state.comparing) {
-        write(afterReading.current, plotSignal(afterPlot.current, RadioDSP.analyze(channel.filtered, index), {
-          ...base, isSpectrum: true, durationMs: 0, highlightBand: true,
-        }))
-      }
-    }
-    if (fmPlot.current && state.comparing && state.revealed) {
-      write(fmReading.current, plotSignal(fmPlot.current, RadioDSP.analyze(data.stations[1].filtered, index), {
-        ...base, isSpectrum: true, durationMs: 0, highlightBand: true, channelId: 1,
-      }))
-    }
-    const math = readings.filter((r) => r?.cursorMath).at(-1)?.cursorMath
+    const math = frame.panels.filter((panel) => panel.reading.cursorMath).at(-1)?.reading.cursorMath
     if (cursorMath.current && math) cursorMath.current.textContent = math
   }, [])
 
   // Redesenha quando muda algo da tela; durante a reprodução, a cada 64 ms.
   useLayoutEffect(() => {
     render()
-  }, [render, stage, station, comparing, revealed, probe, prep.status, showAfter, showFm])
+  }, [render, stage, station, comparing, revealed, probe, prep.status, showAfter, showFm, view3d])
 
   useEffect(() => {
     if (!playing) return
@@ -117,7 +106,7 @@ export function Lab({ origin, onClose }: LabProps) {
     const observer = new ResizeObserver(() => render())
     for (const c of [mainPlot.current, afterPlot.current, fmPlot.current]) if (c) observer.observe(c)
     return () => observer.disconnect()
-  }, [render, showAfter, showFm])
+  }, [render, showAfter, showFm, view3d])
 
   // Abre como diálogo modal (foco preso, Esc fecha) e cresce a partir do dial.
   useEffect(() => {
@@ -189,9 +178,21 @@ export function Lab({ origin, onClose }: LabProps) {
             </h2>
             <span className="hidden text-sm text-ink-3 sm:inline">Analisador do receptor · sinais reais da reprodução</span>
           </div>
-          <button type="button" autoFocus onClick={onClose} className="hmi-button h-11 px-4 text-sm">
-            Voltar ao rádio
-          </button>
+          <div className="flex gap-2">
+            {webgl ? (
+              <button
+                type="button"
+                aria-pressed={labView === '2d'}
+                onClick={() => set({ labView: labView === '3d' ? '2d' : '3d' })}
+                className="hmi-button h-11 px-4 text-sm"
+              >
+                {labView === '3d' ? 'Vista plana' : 'Vista 3D'}
+              </button>
+            ) : null}
+            <button type="button" autoFocus onClick={onClose} className="hmi-button h-11 px-4 text-sm">
+              Voltar ao rádio
+            </button>
+          </div>
         </header>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)]">
@@ -209,7 +210,7 @@ export function Lab({ origin, onClose }: LabProps) {
             ))}
           </nav>
 
-          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-5 lg:px-7">
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-5 *:shrink-0 lg:px-7">
             <div className="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-panel px-4 py-3">
               <img src={track.cover} alt="" width={48} height={48} className="size-12 rounded-md object-cover" />
               <div className="min-w-0 flex-1">
@@ -279,15 +280,44 @@ export function Lab({ origin, onClose }: LabProps) {
               </p>
             ) : null}
 
-            <figure className="plot-figure">
-              <figcaption>
-                <span>{text.plotLabel}</span>
-                <span ref={mainReading} className="plot-reading" />
-              </figcaption>
-              <canvas ref={mainPlot} role="img" aria-label={`${text.plotLabel}. ${text.note}`} {...pointerHandlers} />
-            </figure>
+            {view3d ? (
+              <figure className="lab-stage">
+                <figcaption className="lab-hud">
+                  <span className="lab-hud-row">
+                    <span>{text.plotLabel}</span>
+                    <span ref={mainReading} className="plot-reading" />
+                  </span>
+                  {showAfter ? (
+                    <span className="lab-hud-row">
+                      <span>{text.afterLabel}</span>
+                      <span ref={afterReading} className="plot-reading" />
+                    </span>
+                  ) : null}
+                  {showFm ? (
+                    <span className="lab-hud-row">
+                      <span>Saída FM · Magnitude (dBFS) × frequência (kHz)</span>
+                      <span ref={fmReading} className="plot-reading" />
+                    </span>
+                  ) : null}
+                </figcaption>
+                <div className="lab-stage-box" style={STAGE_SIZE[decks - 1]}>
+                  <Suspense fallback={<p className="p-6 text-ink-3">Montando o palco 3D…</p>}>
+                    <LabStage label={`${text.plotLabel}. ${text.note}`} />
+                  </Suspense>
+                </div>
+                <p className="lab-stage-hint">Toque ou arraste sobre um painel para ler valores. Para leitura fina, use a Vista plana.</p>
+              </figure>
+            ) : (
+              <figure className="plot-figure">
+                <figcaption>
+                  <span>{text.plotLabel}</span>
+                  <span ref={mainReading} className="plot-reading" />
+                </figcaption>
+                <canvas ref={mainPlot} role="img" aria-label={`${text.plotLabel}. ${text.note}`} {...pointerHandlers} />
+              </figure>
+            )}
 
-            {showAfter ? (
+            {showAfter && !view3d ? (
               <figure className="plot-figure">
                 <figcaption>
                   <span>{text.afterLabel}</span>
@@ -297,7 +327,7 @@ export function Lab({ origin, onClose }: LabProps) {
               </figure>
             ) : null}
 
-            {showFm ? (
+            {showFm && !view3d ? (
               <figure className="plot-figure">
                 <figcaption>
                   <span>Saída FM · Magnitude (dBFS) × frequência (kHz)</span>

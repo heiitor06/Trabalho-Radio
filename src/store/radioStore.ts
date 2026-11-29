@@ -36,6 +36,8 @@ interface RadioState {
   probe: number
   waves: boolean
   touchSound: boolean
+  /** Laboratório em 3D (decks holográficos) ou na vista plana de leitura fina. */
+  labView: '3d' | '2d'
 
   setView: (view: View) => void
   openApp: (app: AppId) => void
@@ -60,6 +62,8 @@ export const useRadio = create<RadioState>((set) => ({
   probe: 341,
   waves: false,
   touchSound: false,
+  // Em telas estreitas os decks 3D ficam pequenos: o laboratório abre na vista plana.
+  labView: typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches ? '2d' : '3d',
 
   setView: (view) => set({ view }),
   openApp: (app) => set(app === 'radio' ? { app, radioScreen: 'choices' } : { app }),

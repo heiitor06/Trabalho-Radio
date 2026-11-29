@@ -4,18 +4,11 @@ import { FlatCabin } from './components/FlatCabin'
 import { Lab } from './components/lab/Lab'
 import { Overlay } from './components/Overlay'
 import { dialElement } from './lib/dialElement'
+import { hasWebGL } from './lib/webgl'
 import { useRadio } from './store/radioStore'
 
 // three.js é a maior dependência: carrega à parte, sem atrasar o preparo das estações.
 const Scene = lazy(() => import('./components/three/Scene'))
-
-function hasWebGL(): boolean {
-  try {
-    return !!document.createElement('canvas').getContext('webgl2')
-  } catch {
-    return false
-  }
-}
 
 export default function App() {
   const view = useRadio((s) => s.view)

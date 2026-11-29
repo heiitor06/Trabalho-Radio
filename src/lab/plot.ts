@@ -41,7 +41,7 @@ export function niceAmplitude(peak: number): number {
 }
 
 export function plotSignal(canvas: HTMLCanvasElement, samples: ArrayLike<number>, options: PlotOptions): PlotReading | null {
-  const { stage, station, isSpectrum, durationMs, index, highlightBand = false, probe } = options
+  const { stage, station, isSpectrum, durationMs, index, highlightBand = false } = options
   const channelId = options.channelId ?? station
   const { fs, carriers, bandwidth, frameSize } = RadioDSP
   const { width, height } = canvas.getBoundingClientRect()
@@ -82,14 +82,7 @@ export function plotSignal(canvas: HTMLCanvasElement, samples: ArrayLike<number>
 
   const musical = isSpectrum && stage === 3
   const maxHz = musical ? bandwidth : fs / 2
-  // Na etapa Áudio a forma de onda recuperada é pequena: a escala acompanha o trecho exibido.
-  let amplitude = 1
-  if (!isSpectrum && stage === 3) {
-    const count = Math.round((durationMs * fs) / 1000)
-    let peak = 0
-    for (let i = 0; i <= count; i++) peak = Math.max(peak, Math.abs(samples[(index + i) % samples.length]))
-    amplitude = niceAmplitude(peak)
-  }
+  const amplitude = waveAmplitude(samples, options)
   const yTicks = isSpectrum ? [-72, -48, -24, 0] : [-amplitude, 0, amplitude]
   yTicks.forEach((tick, i) => {
     const py = y(i / (yTicks.length - 1))
@@ -162,14 +155,8 @@ export function plotSignal(canvas: HTMLCanvasElement, samples: ArrayLike<number>
   }
 
   // Cursor de leitura: mesmas contas do protótipo.
-  const fraction = probe / PROBE_MAX
-  const bin = Math.min(samples.length - 1, Math.round((fraction * maxHz * frameSize) / fs))
-  const sampleOffset = Math.round((fraction * durationMs * fs) / 1000)
-  const dt = (sampleOffset * 1000) / fs
-  const sample = samples[(index + Math.round((dt * fs) / 1000)) % samples.length]
-  const db = isSpectrum ? 20 * Math.log10(samples[bin]) : 0
-  const level = isSpectrum ? Math.max(0, Math.min(1, 1 + db / 72)) : (sample / amplitude + 1) / 2
-  const px = isSpectrum ? binToX(bin) : x(dt / durationMs)
+  const reading = probeReading(samples, options)
+  const px = left + reading.x * (right - left)
   pen.strokeStyle = '#f2ead3b0'
   pen.setLineDash([3, 4])
   pen.beginPath()
@@ -179,9 +166,46 @@ export function plotSignal(canvas: HTMLCanvasElement, samples: ArrayLike<number>
   pen.setLineDash([])
   pen.fillStyle = '#fff2cb'
   pen.beginPath()
-  pen.arc(px, y(Math.max(0, Math.min(1, level))), 3.4, 0, 2 * Math.PI)
+  pen.arc(px, y(reading.level), 3.4, 0, 2 * Math.PI)
   pen.fill()
+  return { point: reading.point, cursorMath: reading.cursorMath }
+}
 
+/** Nível de um coeficiente na escala de −72 a 0 dBFS, de 0 a 1. */
+export const dbLevel = (magnitude: number) => Math.max(0, Math.min(1, 1 + (20 * Math.log10(magnitude)) / 72))
+
+/** Na etapa Áudio a forma de onda recuperada é pequena: a escala acompanha o trecho exibido. */
+export function waveAmplitude(samples: ArrayLike<number>, options: PlotOptions): number {
+  const { stage, isSpectrum, durationMs, index } = options
+  if (isSpectrum || stage !== 3) return 1
+  const count = Math.round((durationMs * RadioDSP.fs) / 1000)
+  let peak = 0
+  for (let i = 0; i <= count; i++) peak = Math.max(peak, Math.abs(samples[(index + i) % samples.length]))
+  return niceAmplitude(peak)
+}
+
+export interface ProbeReading extends PlotReading {
+  /** Posição do cursor no eixo horizontal, de 0 a 1. */
+  x: number
+  /** Altura do ponto lido, de 0 a 1 (mesma escala do gráfico). */
+  level: number
+}
+
+/** Leitura do cursor (mesmas contas do protótipo), sem desenhar nada. */
+export function probeReading(samples: ArrayLike<number>, options: PlotOptions): ProbeReading {
+  const { stage, isSpectrum, durationMs, index, probe } = options
+  const { fs, bandwidth, frameSize } = RadioDSP
+  const musical = isSpectrum && stage === 3
+  const maxHz = musical ? bandwidth : fs / 2
+  const amplitude = waveAmplitude(samples, options)
+  const fraction = probe / PROBE_MAX
+  const bin = Math.min(samples.length - 1, Math.round((fraction * maxHz * frameSize) / fs))
+  const sampleOffset = Math.round((fraction * durationMs * fs) / 1000)
+  const dt = (sampleOffset * 1000) / fs
+  const sample = samples[(index + Math.round((dt * fs) / 1000)) % samples.length]
+  const db = isSpectrum ? 20 * Math.log10(samples[bin]) : 0
+  const level = isSpectrum ? Math.max(0, Math.min(1, 1 + db / 72)) : (sample / amplitude + 1) / 2
+  const x = isSpectrum ? (bin * fs) / frameSize / maxHz : dt / durationMs
   const point = isSpectrum
     ? `${numberBR((bin * fs) / frameSize, 0)} Hz · ${db < -72 ? '< −72' : numberBR(db, 1)} dBFS`
     : `${numberBR(dt)} ms · amplitude ${numberBR(sample, 3)}`
@@ -192,5 +216,5 @@ export function plotSignal(canvas: HTMLCanvasElement, samples: ArrayLike<number>
       ? `No cursor · índice ${bin} × ${numberBR(spacing, 4)} Hz = ${numberBR(bin * spacing, 4)} Hz`
       : `No cursor · ${sampleOffset} intervalos ÷ ${numberBR(fs)} amostras/s = ${numberBR(dt, 4)} ms`
   }
-  return { point, cursorMath }
+  return { point, cursorMath, x, level: Math.max(0, Math.min(1, level)) }
 }

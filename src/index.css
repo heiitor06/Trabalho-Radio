@@ -402,8 +402,8 @@
     color: var(--ink);
   }
   .lab-dialog::backdrop {
-    background: rgb(4 6 8 / 0.62);
-    backdrop-filter: blur(6px);
+    /* Fundo sólido: um desfoque aqui seria recomposto a cada quadro do palco 3D. */
+    background: rgb(4 6 8 / 0.82);
   }
   .lab-panel {
     overscroll-behavior: contain;
@@ -452,6 +452,59 @@
     font-family: var(--font-mono);
     font-size: 17px;
     font-variant-numeric: tabular-nums;
+  }
+  /* Palco 3D do laboratório: decks holográficos com leituras em HUD por cima. */
+  .lab-stage {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(90% 60% at 50% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+      linear-gradient(180deg, #070a0d, #0b1015);
+  }
+  .lab-stage-box {
+    position: relative;
+    width: 100%;
+    touch-action: pan-y;
+  }
+  .lab-hud {
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    justify-items: end;
+    gap: 6px;
+    pointer-events: none;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .lab-hud-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 10px;
+    border: 1px solid rgb(255 255 255 / 0.06);
+    background: rgb(7 10 13 / 0.78);
+    padding: 4px 6px 4px 10px;
+  }
+  .lab-stage-hint {
+    padding: 0 14px 10px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  @media (max-width: 760px) {
+    .lab-hud {
+      position: static;
+      justify-items: stretch;
+      padding: 10px 10px 0;
+    }
+    .lab-hud-row {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
   }
   .plot-figure {
     margin: 0;

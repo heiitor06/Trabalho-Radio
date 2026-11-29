@@ -18,7 +18,8 @@
   "overrides": [
     {
       "files": [
-        "src/components/three/**"
+        "src/components/three/**",
+        "src/lab3d/**"
       ],
       "rules": {
         "react/immutability": "off"
