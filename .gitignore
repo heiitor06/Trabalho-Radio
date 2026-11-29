@@ -8,3 +8,7 @@ dist
 *.tsbuildinfo
 .env*
 .impeccable/
+
+# Playwright
+test-results/
+playwright-report/
