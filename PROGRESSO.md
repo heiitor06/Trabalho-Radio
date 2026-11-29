@@ -19,6 +19,9 @@ Projeto acadêmico (disciplina de Transformada de Fourier), não é site de clie
 | F8 Verificação final | [x] | saídas abaixo | 2026-11-28 | |
 | F9 Entrega | [~] | README, CLAUDE.md, workflow Pages | | Falta: push do ramo, PR para Satoow e Pages no fork, depois do ok do Carlos na versão local. |
 
+## Mudanças de escopo
+- 2026-11-29 | Laboratório em "3D seletivo" (pedido do Carlos, com 3 imagens de referência de clima): faixas de frequência como blocos translúcidos, FFT em barras 3D com envelope luminoso, modo Comparar como pilha espacial com o cursor atravessando os três painéis, áudio como fita luminosa com rastro e espectro com farol do pico, ondas chegando ao carro na cabine. Reabre F3 (direção do laboratório, definida pelo próprio pedido), F6, F7 e F8. Textos, leituras, fórmulas e botões continuam em HTML. As imagens de referência serviram só de clima: nada foi copiado delas.
+
 ## Decisões (2026-11-28)
 - Migrar para Vite + TypeScript + React + R3F. A matemática foi portada sem mudanças e é comparada número a número com o `sinal.js` original (7 testes, diferença zero).
 - Conta heiitor06 sem acesso de escrita ao Satoow/Trabalho-Radio: trabalho no fork, ramo `redesign-imersivo`, e pull request para o Satoow no fim.
@@ -49,6 +52,14 @@ Conferido no build de produção (`vite preview`) com o Chrome DevTools:
 - `npx tsc -b`: sem erros.
 - `npx oxlint`: sem avisos (saída 0).
 - `npm run build`: build concluído; só o aviso de tamanho do chunk da cena 3D.
+
+## Laboratório 3D (2026-11-29)
+- Arquitetura: `computeLabFrame` (mesma escolha de sinais do protótipo) alimenta as leituras do HUD, o gráfico plano e o palco 3D. Contas do cursor extraídas de `plotSignal` sem mudança (`probeReading`).
+- Verificado no navegador (GPU Intel UHD integrada, 1366×768): Mistura 60 fps, FFT 59, Filtro 52, Áudio 53, Comparar 50. Console limpo. Antes da otimização: 43–55 (removidos o desfoque do fundo do modal e a checagem síncrona de shaders; DPR até 1,5).
+- Comparar: entrada −9,2 dBFS, saída AM < −72, saída FM −9,2 em 16.008 Hz (varia levemente com o instante pausado).
+- Celular: o laboratório abre na vista plana (decks 3D ficam pequenos em retrato); o botão Vista 3D continua disponível. Sem rolagem horizontal.
+- Testes: 15 passando (7 equivalência do DSP, 4 sintonia, 4 leitura do cursor). tsc e oxlint sem erros.
+- Capturas: C:\Users\Carlo\Downloads\Radio-Fourier-3D\
 
 ## Pendências do Carlos
 - [ ] Olhar a versão local e dar ok para: push do ramo no fork, PR para Satoow/Trabalho-Radio e GitHub Pages no fork.
