@@ -9,6 +9,7 @@ import { bandLabel, STATIONS, type StationId } from '../lib/stations'
 import { motionAllowed } from '../lib/motion'
 import { useRadio } from '../store/radioStore'
 import { DeckFrame, type Tick } from './DeckFrame'
+import { Ripple } from './Ripple'
 import { clamp01, easeOutBack } from './motion'
 import { GlowLine } from './glowLine'
 import { axisX, DECK_D, DECK_H, DECK_W, FONT, INK, INK_2, type DeckConfig } from './layout'
@@ -212,6 +213,9 @@ export function SpectrumDeck({ config }: { config: DeckConfig }) {
       </instancedMesh>
       <primitive object={line.object} />
       {musical ? <PeakBeacon /> : null}
+      {config.lit !== null && config.id !== 'main' ? (
+        <Ripple key={config.lit} x={axisX(STATIONS[config.lit].carrier / NYQUIST)} color={STATIONS[config.lit].color} />
+      ) : null}
     </DeckFrame>
   )
 }

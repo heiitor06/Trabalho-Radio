@@ -1,7 +1,7 @@
 import { Grid, RoundedBox, Text } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { AdditiveBlending, Color, type Mesh, type MeshBasicMaterial, PMREMGenerator, Vector3 } from 'three'
+import { AdditiveBlending, Color, type Mesh, type MeshBasicMaterial, type PerspectiveCamera, PMREMGenerator, Vector3 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { GlowLine } from '../lab3d/glowLine'
 import { FONT, FONT_STRONG } from '../lab3d/layout'
@@ -199,12 +199,20 @@ function Transmissions({ tuned }: { tuned: StationId }) {
 /** Aproximação lenta, da paisagem até o carro, e de volta (em loop). */
 function CameraMove() {
   const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
   const look = useMemo(() => new Vector3(0, 1.6, -2), [])
+  useEffect(() => {
+    // Em retrato, mantém o campo de visão horizontal (as duas torres continuam na tela).
+    const aspect = size.width / size.height
+    const lens = camera as PerspectiveCamera
+    lens.fov = aspect < 1.4 ? Math.min(95, (2 * Math.atan(Math.tan((33 * Math.PI) / 180) / aspect) * 180) / Math.PI) : 40
+    lens.updateProjectionMatrix()
+  }, [camera, size])
   useFrame(({ clock }) => {
     const t = motionAllowed() ? clock.elapsedTime : 0
     const k = 0.5 - 0.5 * Math.cos((t / 14) * Math.PI * 2)
     const angle = -0.35 + 0.5 * Math.sin(t / 9)
-    const r = 24 - 13 * k
+    const r = (24 - 13 * k) * (size.width < size.height ? 1.2 : 1)
     camera.position.set(Math.sin(angle) * r, 4.5 + 4 * (1 - k), Math.cos(angle) * r)
     look.set(0, 1.4 + 1.6 * (1 - k), -3 * (1 - k))
     camera.lookAt(look)

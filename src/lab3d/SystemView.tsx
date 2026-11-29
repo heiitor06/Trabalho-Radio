@@ -61,6 +61,8 @@ export function SystemView({ scale }: { scale: number }) {
   const accent = useMemo(() => new Color(STATIONS[station].color), [station])
   const link = useMemo(() => new GlowLine({ capacity: 64, width: 2.2 }), [])
   const [hover, setHover] = useState<number | null>(null)
+  const size = useThree((s) => s.size)
+  const grid = size.width / size.height < 1.8
 
   useEffect(() => () => link.dispose(), [link])
   useEffect(() => () => {
@@ -79,7 +81,12 @@ export function SystemView({ scale }: { scale: number }) {
       const local = clamp01((p - i * 0.07) / 0.6)
       const e = exploded ? easeOutBack(local, 1.1) : easeOutCubic(local)
       const compact = { x: 0, y: (MODULES.length / 2 - i) * COMPACT_GAP, z: 0 }
-      const spread = { x: (i - (MODULES.length - 1) / 2) * SPREAD, y: Math.sin((i / (MODULES.length - 1)) * Math.PI) * 0.7, z: -Math.abs(i - 2.5) * 0.35 }
+      // Palco largo: uma fileira. Palco estreito (celular): duas fileiras em zigue-zague, na ordem do sinal.
+      const row = i < 3 ? 0 : 1
+      const col = row === 0 ? i : 5 - i
+      const spread = grid
+        ? { x: (col - 1) * 2.75, y: row === 0 ? 1.15 : -1.35, z: 0 }
+        : { x: (i - (MODULES.length - 1) / 2) * SPREAD, y: Math.sin((i / (MODULES.length - 1)) * Math.PI) * 0.7, z: -Math.abs(i - 2.5) * 0.35 }
       g.position.set(compact.x + (spread.x - compact.x) * e, compact.y + (spread.y - compact.y) * e, compact.z + (spread.z - compact.z) * e)
       g.rotation.set(0.32 * (1 - e) + 0.12 * e, -0.5 * (1 - e) + (i - 2.5) * 0.06 * e, 0)
       const lift = hover === i ? 0.18 : 0
@@ -160,11 +167,11 @@ export function SystemView({ scale }: { scale: number }) {
           </group>
         )
       })}
-      <Text font={FONT} fontSize={0.16} color={INK_2} anchorX="center" anchorY="top" position={[0, -1.35, 0]}>
+      <Text font={FONT} fontSize={0.16} color={INK_2} anchorX="center" anchorY="top" position={[0, grid ? -2.55 : -1.35, 0]}>
         {exploded ? 'Representação conceitual do processamento · clique num módulo para abrir a etapa' : ''}
       </Text>
       <mesh
-        position={[0, -1.9, 0]}
+        position={[0, grid ? -3.1 : -1.9, 0]}
         onClick={() => setExploded((v) => !v)}
         onPointerOver={() => (document.body.style.cursor = 'pointer')}
         onPointerOut={() => (document.body.style.cursor = '')}
@@ -172,7 +179,7 @@ export function SystemView({ scale }: { scale: number }) {
         <planeGeometry args={[2.6, 0.42]} />
         <meshBasicMaterial color="#1a1f24" transparent opacity={0.9} />
       </mesh>
-      <Text font={FONT_STRONG} fontSize={0.17} color={INK} anchorX="center" anchorY="middle" position={[0, -1.9, 0.01]}>
+      <Text font={FONT_STRONG} fontSize={0.17} color={INK} anchorX="center" anchorY="middle" position={[0, grid ? -3.1 : -1.9, 0.01]}>
         {exploded ? 'Recompor o sistema' : 'Separar os módulos'}
       </Text>
     </group>

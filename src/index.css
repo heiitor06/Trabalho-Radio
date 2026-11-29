@@ -709,6 +709,36 @@
       max-width: none;
       margin: 10px 10px 0;
     }
+    /* No celular o palco tem altura própria e as ferramentas viram uma linha abaixo dele. */
+    .lab-stage-box {
+      aspect-ratio: auto !important;
+      max-height: none !important;
+    }
+    .lab-stage-box > div:first-child {
+      height: min(72vw, 420px) !important;
+    }
+    .stage-tools,
+    .stage-controls {
+      position: static;
+      padding: 8px 10px 0;
+    }
+    .morph-caption {
+      bottom: auto;
+      top: 8px;
+    }
+  }
+  @media (max-width: 560px) {
+    .lab-actions {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .mode-switch {
+      flex: 1;
+    }
+    .mode-option {
+      flex: 1;
+      padding: 0 6px;
+    }
   }
 
   .plot-figure {

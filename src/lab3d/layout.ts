@@ -45,5 +45,11 @@ export function deckY(i: number, n: number): number {
   return total / 2 - DECK_H - i * (DECK_H + DECK_GAP)
 }
 
+/** Espaço entre decks lado a lado (Comparar horizontal). */
+export const DECK_COL_GAP = 2.6
+
+/** Centro (x) do deck i de n colunas lado a lado. */
+export const deckX = (i: number, n: number) => (i - (n - 1) / 2) * (DECK_W + DECK_COL_GAP)
+
 /** Altura total ocupada por n decks, com títulos e eixos. */
 export const stackHeight = (n: number) => n * DECK_H + (n - 1) * DECK_GAP + 1.8

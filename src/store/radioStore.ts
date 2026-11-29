@@ -48,6 +48,8 @@ interface RadioState {
   /** Brilho por pós-processamento (só no Cinema; desliga sozinho se o computador ficar lento). */
   bloom: boolean
   bloomNote: string | null
+  /** Comparar empilhado (padrão) ou lado a lado (telas largas). */
+  compareLayout: 'vertical' | 'horizontal'
   /** Vista explodida do sistema de recepção (conceitual). */
   systemView: boolean
   /** Cena das ondas chegando ao carro (ilustração). */
@@ -87,6 +89,7 @@ export const useRadio = create<RadioState>((set) => ({
   frontal: false,
   ruler: false,
   systemView: false,
+  compareLayout: 'vertical',
   bloom: false,
   bloomNote: null,
   wavesScene: false,

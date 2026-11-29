@@ -10,7 +10,7 @@ import { useRadio, type LabMode, type Stage } from '../store/radioStore'
 import { Bloom } from './Bloom'
 import { deckConfigs } from './decks'
 import { DeltaRuler } from './DeltaRuler'
-import { axisX, DECK_D, DECK_H, DECK_W, deckY, PROBE, stackHeight } from './layout'
+import { axisX, DECK_COL_GAP, DECK_D, DECK_H, DECK_W, deckX, deckY, PROBE, stackHeight } from './layout'
 import { durationScale, easeOutBack, easeOutCubic, clamp01 } from './motion'
 import { fftToFilter, filterToAudio, mixToFft, type MorphPlan } from './morphs'
 import { ParticleMorph } from './ParticleMorph'
@@ -29,7 +29,7 @@ interface Gate {
  * Enquadra a pilha de decks com leve inclinação; o mouse gira um pouco a vista.
  * Na previsão do Comparar, a câmera se aproxima do cursor (16 kHz) sem revelar nada.
  */
-function StageCamera({ count, focus, mode, frontal, lift = 0, wide = false }: { count: number; focus: boolean; mode: LabMode; frontal: boolean; lift?: number; wide?: boolean }) {
+function StageCamera({ count, focus, mode, frontal, lift = 0, wide = false, columns = 1 }: { count: number; focus: boolean; mode: LabMode; frontal: boolean; lift?: number; wide?: boolean; columns?: number }) {
   const camera = useThree((s) => s.camera)
   const size = useThree((s) => s.size)
   const gl = useThree((s) => s.gl)
@@ -69,11 +69,18 @@ function StageCamera({ count, focus, mode, frontal, lift = 0, wide = false }: { 
     const height = stackHeight(count) + 0.6
     // Em telas largas, reserva uma faixa à esquerda para o cartão da fórmula (HTML sobre o palco).
     const reserve = size.width > 760 && !wide ? Math.min(6, DECK_W * 0.42) : 0
-    const width = DECK_W + 3.2 + reserve
-    let distance = Math.max(height / (2 * tan), width / (2 * tan * aspect)) * 1.04
+    let width = columns * DECK_W + (columns - 1) * DECK_COL_GAP + 3.2 + reserve
+    let frameHeight = height
+    // Vista do sistema em palco estreito: duas fileiras de módulos (ver SystemView), quadro menor.
+    if (wide && count === 1 && aspect < 1.8 && columns === 1) {
+      width = 9.6
+      frameHeight = 7
+    }
+    let distance = Math.max(frameHeight / (2 * tan), width / (2 * tan * aspect)) * 1.04
     const moving = motionAllowed()
     const sway = mode === 'cinema' ? 1.6 : 1
-    let yaw = frontal ? 0 : -0.16 + (moving ? pointer.current.x * 0.1 * sway : 0)
+    // Lado a lado: câmera de frente, para os três painéis terem o mesmo tamanho na tela.
+    let yaw = frontal ? 0 : (columns > 1 ? 0 : -0.16) + (moving ? pointer.current.x * (columns > 1 ? 0.03 : 0.1) * sway : 0)
     const pitch = frontal ? 0.015 : 0.2 + (moving ? -pointer.current.y * 0.05 * sway : 0)
     let focusX = -reserve / 2
     if (focus) {
@@ -96,6 +103,9 @@ function StageCamera({ count, focus, mode, frontal, lift = 0, wide = false }: { 
 
 interface DeckMotionProps {
   y: number
+  /** Posição horizontal (Comparar lado a lado) e de onde o deck sai ao se desdobrar. */
+  x?: number
+  unfoldFromX?: number
   /** Espera (s) antes de entrar, a menos que o portão abra antes. */
   wait: number
   gate: Gate
@@ -107,7 +117,7 @@ interface DeckMotionProps {
 }
 
 /** Entrada de cada deck: sobe do chão, ou se desdobra a partir do deck de entrada (Comparar). */
-function DeckMotion({ y, wait, gate, unfoldFrom, order = 0, scale, children }: DeckMotionProps) {
+function DeckMotion({ y, x = 0, unfoldFromX, wait, gate, unfoldFrom, order = 0, scale, children }: DeckMotionProps) {
   const group = useRef<Group>(null)
   const born = useRef<number | null>(null)
   const start = useRef<number | null>(null)
@@ -129,6 +139,8 @@ function DeckMotion({ y, wait, gate, unfoldFrom, order = 0, scale, children }: D
       const t = moving ? clamp01((now - start.current - order * 0.14 * scale) / (0.9 * scale)) : 1
       const e = easeOutBack(t, 1.15)
       g.position.y = unfoldFrom + (y - unfoldFrom) * e
+      const fromX = unfoldFromX ?? x
+      g.position.x = fromX + (x - fromX) * e
       g.position.z = -1.8 * (1 - easeOutCubic(t))
       g.rotation.x = -0.45 * (1 - easeOutCubic(t))
       g.scale.setScalar(0.9 + 0.1 * easeOutCubic(t))
@@ -137,9 +149,10 @@ function DeckMotion({ y, wait, gate, unfoldFrom, order = 0, scale, children }: D
     const t = moving ? clamp01((now - start.current) / (0.55 * Math.max(0.7, scale))) : 1
     g.scale.y = Math.max(0.001, easeOutCubic(t))
     g.position.y += (y - g.position.y) * (moving ? 0.18 : 1)
+    g.position.x += (x - g.position.x) * (moving ? 0.18 : 1)
   })
   return (
-    <group ref={group} position={[0, unfoldFrom ?? y, 0]} scale={[1, unfoldFrom === undefined ? 0.001 : 0.9, 1]} visible={false}>
+    <group ref={group} position={[unfoldFromX ?? x, unfoldFrom ?? y, 0]} scale={[1, unfoldFrom === undefined ? 0.001 : 0.9, 1]} visible={false}>
       {children}
     </group>
   )
@@ -215,7 +228,15 @@ export default function LabStage({ label }: { label: string }) {
   const frontal = useRadio((s) => s.frontal)
   const ruler = useRadio((s) => s.ruler) && stage === 1 && !comparing
   const systemView = useRadio((s) => s.systemView)
+  const horizontal = useRadio((s) => s.compareLayout === 'horizontal') && comparing && revealed
   const bloom = useRadio((s) => s.bloom)
+  const [wideScreen, setWideScreen] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1100px)')
+    const change = () => setWideScreen(query.matches)
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [])
   const bloomNote = useRadio((s) => s.bloomNote)
   useEffect(() => {
     if (!bloomNote) return
@@ -265,20 +286,25 @@ export default function LabStage({ label }: { label: string }) {
           gl.domElement.setAttribute('aria-label', label)
         }}
       >
-        <StageCamera wide={systemView} count={systemView ? 1 : ruler ? 2 : n} focus={(comparing && !revealed) || ruler} mode={mode} frontal={frontal && !systemView} lift={ruler && !systemView ? -1.6 : 0} />
+        <StageCamera columns={horizontal && !systemView ? 3 : 1} wide={systemView || horizontal} count={systemView || horizontal ? 1 : ruler ? 2 : n} focus={(comparing && !revealed) || ruler} mode={mode} frontal={frontal && !systemView} lift={ruler && !systemView ? -1.6 : horizontal && !systemView ? 1.7 : 0} />
         {mode === 'cinema' && bloom ? <Bloom /> : null}
-        <FloorGlow y={deckY(n - 1, n)} color={STATIONS[station].color} />
+        <FloorGlow y={horizontal ? deckY(0, 1) : deckY(n - 1, n)} color={STATIONS[station].color} />
         {systemView ? <SystemView scale={scale} /> : null}
         {ruler && !systemView ? <DeltaRuler base={deckY(0, 1)} /> : null}
         {!systemView && decks.map((deck, i) => {
           const unfold = comparing && revealed && deck.id !== 'main'
+          // Lado a lado: as saídas saem da entrada para a direita; empilhado: para baixo.
+          const x = horizontal ? deckX(i, n) : 0
+          const y = horizontal ? deckY(0, 1) : deckY(i, n)
           return (
             <DeckMotion
               key={`${deck.id}-${deck.kind}-${deck.musical}-${stage}-${comparing}-${track.id}`}
-              y={deckY(i, n)}
+              y={y}
+              x={x}
+              unfoldFromX={unfold && horizontal ? deckX(0, n) : undefined}
               wait={active?.plan.reveal[deck.id] ?? 0}
               gate={gate}
-              unfoldFrom={unfold ? deckY(0, n) : undefined}
+              unfoldFrom={unfold ? (horizontal ? deckY(0, 1) : deckY(0, n)) : undefined}
               order={i}
               scale={scale}
             >
@@ -286,7 +312,7 @@ export default function LabStage({ label }: { label: string }) {
             </DeckMotion>
           )
         })}
-        {column && !systemView ? <ProbeColumn count={n} /> : null}
+        {column && !systemView && !horizontal ? <ProbeColumn count={n} /> : null}
         {active ? (
           <ParticleMorph key={track.id} specs={active.plan.specs} onPhase={(i) => setCaption(active.plan.captions[i] ?? null)} onDone={finish} />
         ) : null}
@@ -308,6 +334,11 @@ export default function LabStage({ label }: { label: string }) {
         {stage === 1 && !comparing ? (
           <button type="button" aria-pressed={ruler} className="hmi-button stage-control" onClick={() => setFlags({ ruler: !ruler })}>
             Régua Δf
+          </button>
+        ) : null}
+        {comparing && revealed && wideScreen ? (
+          <button type="button" aria-pressed={horizontal} className="hmi-button stage-control" onClick={() => setFlags({ compareLayout: horizontal ? 'vertical' : 'horizontal' })}>
+            Lado a lado
           </button>
         ) : null}
         {mode === 'cinema' ? (

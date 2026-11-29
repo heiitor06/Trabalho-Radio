@@ -35,6 +35,8 @@ const STAGE_SIZE = [
   { aspectRatio: '16 / 11.5', maxHeight: 'min(820px, 78vh)' },
   { aspectRatio: '16 / 15.5', maxHeight: 'min(1060px, 90vh)' },
 ]
+/** Comparar lado a lado: palco largo e baixo. */
+const STAGE_WIDE = { aspectRatio: '16 / 5.4', maxHeight: 'min(560px, 62vh)' }
 
 /** Laboratório de Fourier: as quatro etapas do receptor, com os sinais reais da reprodução. */
 export function Lab({ origin, onClose }: LabProps) {
@@ -60,6 +62,7 @@ export function Lab({ origin, onClose }: LabProps) {
   const prep = useRadio((s) => s.prep)
   const labMode = useRadio((s) => s.labMode)
   const systemView = useRadio((s) => s.systemView)
+  const sideBySide = useRadio((s) => s.compareLayout === 'horizontal') && comparing && revealed
   const set = useRadio((s) => s.set)
   const [webgl] = useState(hasWebGL)
   const webglRef = useRef(webgl)
@@ -196,7 +199,7 @@ export function Lab({ origin, onClose }: LabProps) {
             </h2>
             <span className="hidden text-sm text-ink-3 sm:inline">Analisador do receptor · sinais reais da reprodução</span>
           </div>
-          <div className="flex gap-2">
+          <div className="lab-actions flex flex-wrap justify-end gap-2">
             {webgl ? (
               <div role="radiogroup" aria-label="Modo do laboratório" className="mode-switch">
                 {MODES.map((m) => (
@@ -325,10 +328,14 @@ export function Lab({ origin, onClose }: LabProps) {
                     </span>
                   ) : null}
                 </figcaption>
-                <div className="lab-stage-box" style={STAGE_SIZE[decks - 1]}>
+                {systemView ? null : (
+                  <Suspense fallback={null}>
+                    <FormulaCard stage={stage} station={station} comparing={comparing} revealed={revealed} probe={probe} />
+                  </Suspense>
+                )}
+                <div className="lab-stage-box" style={sideBySide ? STAGE_WIDE : STAGE_SIZE[decks - 1]}>
                   <Suspense fallback={<p className="p-6 text-ink-3">Montando o palco 3D…</p>}>
                     <LabStage label={`${text.plotLabel}. ${text.note}`} />
-                    {systemView ? null : <FormulaCard stage={stage} station={station} comparing={comparing} revealed={revealed} probe={probe} />}
                   </Suspense>
                 </div>
                 <p className="lab-stage-hint">Toque ou arraste sobre um painel para ler valores. Para leitura fina, use o modo Técnico.</p>
