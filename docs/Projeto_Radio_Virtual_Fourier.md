@@ -1,5 +1,7 @@
 # Projeto: rádio virtual com Transformada de Fourier
 
+> **Nota sobre a versão implementada.** Esta é a proposta inicial. No simulador, só a Rádio UEMA usa AM DSB-SC (portadora de 8 kHz, janela de 5–11 kHz). A Rádio Horizonte usa FM (portadora próxima de 16 kHz, desvio de 600 Hz, janela de 12–20 kHz) e é demodulada pela diferença de fase do sinal analítico. O código está em `src/dsp/radio.ts`.
+
 ## Instrução para o novo chat
 
 Quero desenvolver uma aplicação acadêmica para apresentar ao professor de Transformada de Fourier. Use este documento como contexto inicial do projeto e me ajude a implementar, entender e apresentar cada etapa.

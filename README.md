@@ -1,27 +1,54 @@
 # Rádio Fourier na Fiat Toro
 
-Simulador de duas estações de rádio para demonstrar modulação, seleção por frequência e recuperação de áudio. A Rádio UEMA (AM) transmite *Ode à Alegria* em 8 kHz e a Rádio Horizonte (FM) transmite *Frei Jacques* em 16 kHz.
+Simulador de duas estações de rádio para demonstrar modulação, seleção por frequência e recuperação de áudio. A Rádio UEMA (AM) transmite *Ode à Alegria* em 8 kHz e a Rádio Horizonte (FM) transmite *Frei Jacques* em 16 kHz. Tudo acontece na cabine de uma Fiat Toro: o rádio é a central multimídia, e o dial de sintonia é o próprio espectro da FFT.
 
 ## Executar
 
-Com Python instalado, abra um terminal na raiz do projeto e execute:
+Precisa do Node.js 20 ou mais novo.
 
 ```sh
-python -m http.server 8732 --bind 127.0.0.1 --directory prototipo
+npm install
+npm run dev
 ```
 
-Abra [o simulador local](http://127.0.0.1:8732/). Também é possível abrir `prototipo/index.html` diretamente em um navegador moderno. Nesse modo a aplicação recria as músicas a partir das partituras locais.
+Abra o endereço que o terminal mostrar (normalmente `http://localhost:5173/`).
+
+Para testar a versão final, como ela vai ao ar:
+
+```sh
+npm run build
+npm run preview
+```
+
+Outros comandos: `npm test` (testes da matemática), `npm run typecheck` e `npm run lint`.
 
 ## Demonstrar
 
-1. Clique na central multimídia da Toro e abra **Rádio**.
-2. Escolha **FM** ou **AM**, confira a música e aperte **Ouvir estação**.
-3. Abra **Visualizar Fourier**. Em **Filtro**, compare o espectro recebido com a saída ao trocar de estação. Em **Áudio**, pause para explicar um pico da música recuperada. Arraste o cursor para ler um ponto e consulte o cálculo logo abaixo do gráfico.
+1. Na cabine, mova o mouse para olhar em volta e clique em **Abrir central multimídia** (ou na própria tela do carro).
+2. Abra **Rádio** e escolha **FM · 16 kHz** ou **AM · 8 kHz**. Aperte o botão redondo para ouvir.
+3. O dial abaixo da música é o espectro real da mistura, de 4 a 20 kHz. A janela colorida é a faixa que o receptor deixa passar. Arraste o ponteiro: entre as estações o som some, e ao soltar ele trava na estação mais próxima. O botão físico **SINT**, no console, faz o mesmo; **VOL** controla o volume.
+4. Abra **Visualizar Fourier ↗**. O laboratório tem quatro etapas (**Mistura**, **FFT**, **Filtro**, **Áudio**), o cursor de leitura e o **Cálculo desta etapa**. **Comparar AM e FM neste instante** pausa o áudio e mostra as duas saídas lado a lado.
 
 O [roteiro do grupo](docs/Roteiro_para_o_grupo.md) sugere falas e uma demonstração de quatro minutos. A [proposta inicial](docs/Projeto_Radio_Virtual_Fourier.md) descreve o modelo matemático.
 
 ## Organização
 
-- `prototipo/` contém a interface, o processamento de sinais e os gráficos.
-- `prototipo/assets/` contém as músicas, as capas, a imagem da cabine e o mapa usados na aplicação.
-- `docs/` contém o material da apresentação e do projeto.
+- `src/dsp/`: processamento de sinais (FFT, modulação, máscaras, demodulação). É uma porta exata de `prototipo/sinal.js` e `prototipo/programacao.js`.
+- `src/worker/`: preparo das estações fora da tela principal, com progresso.
+- `src/audio/`: reprodução (Web Audio) e sintonia.
+- `src/components/three/`: a cabine em 3D (foto em camadas, tela, botões físicos, câmera).
+- `src/components/hmi/`: o sistema da central multimídia e o dial-espectro.
+- `src/components/lab/` e `src/lab/`: o laboratório de Fourier e os gráficos.
+- `tests/`: `dsp-equivalencia.test.ts` compara cada função com o código original, amostra por amostra (diferença zero).
+- `prototipo/`: a versão original em HTML/JS, mantida como referência dos testes.
+- `public/assets/`: músicas, capas, foto da cabine e mapa.
+
+## Publicar (GitHub Pages)
+
+O workflow `.github/workflows/pages.yml` gera o build e publica a cada push no `main`. No repositório, em **Settings → Pages**, escolha **GitHub Actions** como origem.
+
+## Créditos
+
+- Foto da cabine (`toro-laboratorio.png`), capas, gravações e mapa: material do grupo, vindo do protótipo original (o mapa traz a indicação "IBGE" do protótipo).
+- Bibliotecas (licença MIT): React, three.js, @react-three/fiber, @react-three/drei, zustand, Vite, Tailwind CSS. Ícones: lucide-react (ISC).
+- Fontes (SIL Open Font License, via Fontsource): Barlow, Barlow Condensed, Azeret Mono.

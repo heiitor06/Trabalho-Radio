@@ -8,17 +8,17 @@ Pessoal, nosso projeto simula duas estações de rádio transmitindo ao mesmo te
 
 | Parte | O que fazer | O que explicar |
 | --- | --- | --- |
-| 1. O problema • 40 s | Na cabine, clicar na multimídia e abrir **Rádio**. Escolher **AM · Rádio UEMA** para ver a faixa e o botão de reprodução. | “Como um receptor consegue escolher uma estação quando recebe as duas ao mesmo tempo?” A UEMA transmite **Ode à Alegria**, em arranjo de piano. A Horizonte transmite **Frei Jacques**, em cordas dedilhadas. Os dois arranjos instrumentais acompanham o simulador em WAV. |
+| 1. O problema • 40 s | Na cabine, clicar em **Abrir central multimídia** e abrir **Rádio**. Escolher **AM · 8 kHz** (Rádio UEMA) para ver o dial e o botão de reprodução. | “Como um receptor consegue escolher uma estação quando recebe as duas ao mesmo tempo?” A UEMA transmite **Ode à Alegria**, em arranjo de piano. A Horizonte transmite **Frei Jacques**, em cordas dedilhadas. Os dois arranjos instrumentais acompanham o simulador em WAV. |
 | 2. A transmissão • 50 s | Abrir **Visualizar Fourier**. Apertar **Ouvir estação**, mostrar **1 · Mistura** e avançar para **2 · FFT**. Apontar os dois grupos de picos. | Na AM, a melodia multiplica uma portadora de 8 kHz. Na FM, a melodia varia a frequência instantânea de uma portadora próxima de 16 kHz. Somamos as duas transmissões para formar uma única entrada para o receptor. |
 | 3. A sintonia • 1 min | Abrir **3 · Filtro**, selecionar **UEMA** e comparar os gráficos de cima e de baixo. Pausar o áudio para discutir o mesmo instante nos dois gráficos. | A FFT calcula a transformada discreta de Fourier das amostras do sinal somado. Na tela, a altura da curva representa a magnitude. Para sintonizar, o código preserva os coeficientes complexos da faixa escolhida e zera os demais. |
 | 4. A recuperação • 1 min | Retomar o áudio e clicar em **Horizonte**. Mostrar a faixa **12–20 kHz**, abrir **4 · Áudio** e apontar a forma de onda recuperada. | A IFFT traz a transmissão selecionada de volta ao tempo. Ela ainda está modulada. Na FM, medimos quanto a fase avança entre amostras para recuperar a melodia. Na AM, multiplicamos pela portadora sincronizada. Nos dois casos, um passa-baixas conserva o áudio até 3 kHz. O que ouvimos é a melodia recuperada. |
-| 5. Conclusão • 30 s | Pausar, voltar a **3 · Filtro** e trocar de estação para comparar as saídas. | A mistura de entrada é a mesma nas duas escolhas. Mudam a faixa preservada e o método de demodulação. É isso que faz mudar a melodia. |
+| 5. Conclusão • 30 s | Pausar, voltar a **3 · Filtro** e trocar de estação para comparar as saídas. Se sobrar tempo, voltar ao rádio e arrastar o ponteiro do dial entre as estações: o som some fora das duas faixas. | A mistura de entrada é a mesma nas duas escolhas. Mudam a faixa preservada e o método de demodulação. É isso que faz mudar a melodia. |
 
 Para dividir entre quatro pessoas, cada uma pode assumir uma das quatro primeiras partes. Quem trocar a estação também pode fazer a conclusão.
 
 ## Como ler a tela
 
-No gráfico compacto do rádio, o eixo horizontal vai de 4 a 20 kHz. A região colorida marca a faixa que o receptor conserva. A outra estação continua visível em cinza porque o gráfico mostra a **mistura antes do filtro**. A altura das barras mostra a magnitude na janela atual. A FFT de visualização usa 2.048 amostras (cerca de 43 ms a 48 kHz), com janela de Hann. Os espectros usam a mesma escala de −72 a 0 dBFS. Ao pausar, a imagem conserva a posição da música para comparar as estações.
+No dial do rádio, a escala vai de 4 a 20 kHz e é o eixo de frequência da FFT. A janela colorida marca a faixa que o receptor conserva. A outra estação continua visível, apagada, porque o dial mostra a **mistura antes do filtro**. Arrastar o ponteiro (ou girar o botão **SINT** do console) troca a estação; entre as duas faixas o áudio fica mudo e o contorno da janela aparece tracejado. A altura das barras mostra a magnitude na janela atual. A FFT de visualização usa 2.048 amostras (cerca de 43 ms a 48 kHz), com janela de Hann. Os espectros usam a mesma escala de −72 a 0 dBFS. Ao pausar, a imagem conserva a posição da música para comparar as estações.
  
 Arraste o cursor sobre o gráfico ou use as setas no controle **Cursor de leitura**. O valor ao lado de cada título indica o ponto selecionado. Abaixo do controle, **Cálculo desta etapa** mostra a conta para explicar ao grupo.
 
@@ -28,7 +28,7 @@ Nas etapas **FFT** e **Filtro**, os espectros cobrem de 0 a 24 kHz. Em **3 · Fi
  
 ## Onde Fourier entra no código
 
-O processamento está em `prototipo/sinal.js`. A preparação das faixas está em `prototipo/programacao.js`. Na notação abaixo, `n` é o índice de tempo da amostra, `k` é o índice de frequência e `Fs` vale 48.000 amostras por segundo.
+O processamento está em `src/dsp/radio.ts` (porta exata de `prototipo/sinal.js`, conferida por testes). A preparação das faixas está em `src/dsp/prepare.ts`, que roda num worker com progresso na tela. Na notação abaixo, `n` é o índice de tempo da amostra, `k` é o índice de frequência e `Fs` vale 48.000 amostras por segundo.
 
 1. **Gerar e modular.** O simulador carrega os dois arranjos instrumentais, aplica `lowpass()` para limitar cada mensagem a 3 kHz e processa as frases musicais em blocos. Em `transmit()`, o sinal recebido é a soma de `m1[n] × cos(2π × 8000 × n/Fs)` e `0,40 × cos(φ[n])`. Na FM, a fase avança a cada amostra segundo `φ[n] − φ[n−1] = 2π × (fc + 600 × m2[n])/Fs`. A mensagem FM é centrada em zero por frase. A portadora nominal é 16 kHz, ajustada ao ponto mais próximo da DFT para evitar estalos na emenda.
 2. **Analisar.** Ainda em `transmit()`, `fft(real, imag)` calcula a DFT da soma. As partes real e imaginária guardam a informação de amplitude e fase. Durante a reprodução, a tela calcula outra FFT em janelas curtas da mistura e da transmissão filtrada, sincronizadas pelo relógio de áudio.

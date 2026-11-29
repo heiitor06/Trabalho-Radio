@@ -1,44 +1,61 @@
 # PROGRESSO: Redesign imersivo do Rádio Fourier na Fiat Toro 2026
 
 Iniciado em: 2026-11-28   Stack: Vite + React 19 + TypeScript estrito + Tailwind v4 + three.js/R3F/drei + zustand (migração aprovada pelo Carlos)
-Skill de estilo (Bloco B): `high-end-visual-design` (a confirmar na F3)   Direção visual aprovada: pendente
+Skill de estilo (Bloco B): nenhuma (só Impeccable)   Direção visual aprovada: 1 · "O dial é o espectro"
 
 Projeto acadêmico (disciplina de Transformada de Fourier), não é site de cliente. O prompt "Redesign imersivo do Rádio Fourier" é o briefing (F1–F2).
 
 ## Fases
 | Fase | Status | Artefato | Aprovado em | Observações |
 |---|---|---|---|---|
-| F0 Preparação | [x] | este arquivo | 2026-11-28 | Fork heiitor06/Trabalho-Radio, ramo `redesign-imersivo`. Node 24.18, npm 11.16. Sem commits após `2ec42a7`. |
+| F0 Preparação | [x] | este arquivo | 2026-11-28 | Fork heiitor06/Trabalho-Radio, ramo `redesign-imersivo`. Node 24.18, npm 11.16. |
 | F1 Briefing | [x] | prompt do redesign | 2026-11-28 | Decisões da seção 13 respondidas (abaixo). |
-| F2 Estratégia e conteúdo | [ ] | | | Fluxo e textos atuais preservados. |
-| F3 Direção visual | [x] | brief na conversa; DESIGN.md no fim | 2026-11-28 | Direção 1 "O dial é o espectro", brief confirmado. Fotos da Toro enviadas pelo Carlos: só referência (sem licença para embutir). Etapas com executável do Impeccable (context, concept-seed) não rodadas (regra 8). |
-| F4 Arquitetura e plano | [~] | docs/plano-redesign.md | | Aguardando aprovação. Medição: preparo leva 5,2 s no Node e ~36 s no navegador. |
-| F5 Setup | [ ] | | | |
-| F6 Construção | [ ] | | | |
-| F7 Qualidade | [ ] | | | |
-| F8 Verificação final | [ ] | | | |
-| F9 Entrega | [ ] | PR para Satoow/Trabalho-Radio + GitHub Pages | | Deploy aprovado para o final. |
+| F2 Estratégia e conteúdo | [x] | fluxo e textos do original | 2026-11-28 | Textos do laboratório copiados do `graficos.js`; textos novos só nos rótulos da cabine e do dial. |
+| F3 Direção visual | [x] | brief na conversa + `CLAUDE.md` | 2026-11-28 | Direção 1. Fotos da Toro enviadas pelo Carlos: só referência. Executável do Impeccable (context, concept-seed) não rodado (regra 8); craft-floor lido e aplicado à mão. |
+| F4 Arquitetura e plano | [x] | docs/plano-redesign.md | 2026-11-28 | Aprovado com "faça o que resta até ficar pronto". |
+| F5 Setup | [x] | commit `36abbd3` | 2026-11-28 | tsc, oxlint, vitest e build passando. |
+| F6 Construção | [x] | commits `36abbd3`, `3b36224` | 2026-11-28 | Cabine 2.5D, central, dial-espectro, VOL/SINT 3D, laboratório, versão sem WebGL. |
+| F7 Qualidade | [x] | relatório abaixo, commit `5e00fe5` | 2026-11-28 | |
+| F8 Verificação final | [x] | saídas abaixo | 2026-11-28 | |
+| F9 Entrega | [~] | README, CLAUDE.md, workflow Pages | | Falta: push do ramo, PR para Satoow e Pages no fork, depois do ok do Carlos na versão local. |
 
 ## Decisões (2026-11-28)
-- Migrar para Vite + TypeScript + React + R3F. A matemática é portada sem mudanças e comparada número a número com o `sinal.js` original em testes.
-- Conta heiitor06 sem acesso de escrita ao Satoow/Trabalho-Radio: trabalho no fork heiitor06/Trabalho-Radio, ramo `redesign-imersivo`, e pull request para o Satoow no fim.
-- A foto `prototipo/assets/toro-laboratorio.png` pode ser usada e recortada em camadas. O Carlos vai enviar material extra (com origem/licença) antes da cabine.
+- Migrar para Vite + TypeScript + React + R3F. A matemática foi portada sem mudanças e é comparada número a número com o `sinal.js` original (7 testes, diferença zero).
+- Conta heiitor06 sem acesso de escrita ao Satoow/Trabalho-Radio: trabalho no fork, ramo `redesign-imersivo`, e pull request para o Satoow no fim.
+- A foto `toro-laboratorio.png` é usada em camadas. O material extra prometido não chegou; as 4 fotos da Toro ficaram só como referência.
 - Publicar no GitHub Pages ao final, depois de mostrar a versão local.
+- Cores das estações ajustadas para a faixa de luminosidade do tema escuro: AM `#46c8e8` → `#1eaece`, FM `#f2a23a` → `#d78912`.
 
-## Ambiente (F0)
-- Skills disponíveis e relevantes: impeccable, high-end-visual-design, dataviz, web-design-guidelines, superpowers (brainstorming, writing-plans, test-driven-development, systematic-debugging, verification-before-completion), code-review.
-- MCP chrome-devtools: ok. MCP shadcn-ui e claude-flow: falharam ao conectar (não necessários). MCP magic (21st.dev): não configurado, não usar.
-- imagegen-frontend-web: depende de ferramenta externa, não verificada; não prometer.
+## Problemas da versão original
+1. Preparo de ~36 s sem progresso → resolvido: worker com barra de progresso; ~5 s medidos (o 36 s era limitação da aba de teste).
+2. Via `file://` as gravações não carregavam → agora o app roda por servidor (`npm run dev`/`preview` ou Pages). Se o fetch falhar, as partituras entram e a tela avisa.
+3. Etapa 4 (Áudio), FM com onda quase reta → resolvido: escala automática (ex.: ±0,2).
+4. `docs/Projeto_Radio_Virtual_Fourier.md` desatualizado → nota no topo com a versão implementada.
+5. Sem site publicado → workflow pronto; publicação aguardando ok.
 
-## Problemas da versão atual (a resolver)
-1. Preparação das estações: ~36 s sem progresso visível.
-2. Via `file://` as gravações WAV não carregam e entram as partituras sintetizadas.
-3. Etapa 4 (Áudio), FM: forma de onda quase reta na escala fixa de −1 a 1.
-4. `docs/Projeto_Radio_Virtual_Fourier.md` desatualizado (DSB-SC nas duas estações, 13–19 kHz).
-5. Sem site publicado.
+## Relatório de qualidade (F7)
+Conferido no build de produção (`vite preview`) com o Chrome DevTools:
+- Larguras: 390×844 (celular, toque), 1366×768 e 1920×1080. Sem rolagem horizontal (`scrollWidth` = largura da janela). Laboratório responsivo no celular.
+- Fluxo completo: cabine → central → Rádio → FM/AM → tocar → arrastar o dial (trava na estação mais próxima e continua tocando) → VOL (65 → 100%) e SINT (AM ↔ FM) pela rodinha → laboratório nas 4 etapas → comparar/revelar (16 kHz: entrada −9,4 dBFS, saída AM < −72, saída FM −9,4) → Esc volta.
+- Console sem erros nem avisos.
+- Desempenho: cabine 58 fps, central tocando 55 fps, laboratório 60 fps (era 38 antes de pausar a cena por trás).
+- Movimento reduzido: câmera sem animação, transições CSS desligadas.
+- Paleta: validador da skill dataviz no fundo `#090c0e`: faixa de luminosidade, croma, CVD (ΔE 21,2), visão normal (ΔE 25,8) e contraste ≥ 3:1, tudo PASS. Estações sempre com rótulo de texto, nunca só cor.
+- Correções feitas: folga da foto para o parallax; volante fantasma (camada removida); enquadramento da central com VOL/SINT; textos da central e do dial maiores; `role="img"` movido para o `<canvas>` (a central estava invisível para leitores de tela); foco volta ao botão que abriu o laboratório; cabeçalho compacto e dica sem "mouse" em telas de toque; dial cabia fora da tela; rótulo "kHz" sobreposto; rótulos AM/FM curtos em gráfico estreito; eixos dos gráficos maiores; dimensões nas imagens; `env(safe-area-inset-*)`; `overscroll-behavior: contain` no laboratório.
+- Aceito e registrado: os canvas (dial e gráficos) repetem os hex dos tokens (canvas não lê variável CSS sem custo). O chunk da cena 3D tem ~909 kB (245 kB gzip), carregado à parte depois da interface.
+
+## Verificação final (F8), 2026-11-28
+- `npx vitest run`: 2 arquivos, 11 testes passando.
+- `npx tsc -b`: sem erros.
+- `npx oxlint`: sem avisos (saída 0).
+- `npm run build`: build concluído; só o aviso de tamanho do chunk da cena 3D.
 
 ## Pendências do Carlos
-- [ ] Enviar o material extra (modelo 3D, fotos da cabine, referências), com origem e licença.
+- [ ] Olhar a versão local e dar ok para: push do ramo no fork, PR para Satoow/Trabalho-Radio e GitHub Pages no fork.
+- [ ] (Opcional) Material extra da cabine, com origem e licença.
 
 ## Créditos e licenças
-- (a preencher)
+- Foto da cabine, capas, gravações e mapa: material do grupo (protótipo original).
+- React, three.js, @react-three/fiber, @react-three/drei, zustand, Vite, Tailwind CSS: MIT. lucide-react: ISC.
+- Barlow, Barlow Condensed, Azeret Mono: SIL Open Font License (Fontsource).
+- Fotos da Toro enviadas pelo Carlos: não embutidas.
