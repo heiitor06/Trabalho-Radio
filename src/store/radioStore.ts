@@ -41,6 +41,17 @@ interface RadioState {
   labMode: LabMode
   /** O túnel de entrada está na tela (a cabine para de renderizar por trás). */
   tunnel: boolean
+  /** Câmera frontal quase ortográfica, para comparar alturas sem perspectiva. */
+  frontal: boolean
+  /** Régua do Δf (etapa FFT). */
+  ruler: boolean
+  /** Brilho por pós-processamento (só no Cinema; desliga sozinho se o computador ficar lento). */
+  bloom: boolean
+  bloomNote: string | null
+  /** Vista explodida do sistema de recepção (conceitual). */
+  systemView: boolean
+  /** Cena das ondas chegando ao carro (ilustração). */
+  wavesScene: boolean
   /** Incrementado para repetir a última transição do laboratório. */
   replay: number
   /** Incrementado para pular a transição em andamento. */
@@ -73,6 +84,12 @@ export const useRadio = create<RadioState>((set) => ({
   labMode: typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches ? 'tecnico' : 'apresentacao',
   replay: 0,
   tunnel: false,
+  frontal: false,
+  ruler: false,
+  systemView: false,
+  bloom: false,
+  bloomNote: null,
+  wavesScene: false,
   skip: 0,
 
   setView: (view) => set({ view }),

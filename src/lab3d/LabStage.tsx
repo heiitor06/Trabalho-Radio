@@ -1,18 +1,21 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AdditiveBlending, CanvasTexture, Vector3, type Group, type Mesh } from 'three'
+import { AdditiveBlending, CanvasTexture, Vector3, type Group, type Mesh, type PerspectiveCamera } from 'three'
 import { broadcast, position } from '../audio/engine'
 import { computeLabFrame, latestFrame, type LabFrame } from '../lab/frame'
 import { motionAllowed } from '../lib/motion'
 import { STATIONS } from '../lib/stations'
 import { quietRenderer } from '../lib/renderer'
 import { useRadio, type LabMode, type Stage } from '../store/radioStore'
+import { Bloom } from './Bloom'
 import { deckConfigs } from './decks'
+import { DeltaRuler } from './DeltaRuler'
 import { axisX, DECK_D, DECK_H, DECK_W, deckY, PROBE, stackHeight } from './layout'
 import { durationScale, easeOutBack, easeOutCubic, clamp01 } from './motion'
 import { fftToFilter, filterToAudio, mixToFft, type MorphPlan } from './morphs'
 import { ParticleMorph } from './ParticleMorph'
 import { SpectrumDeck } from './SpectrumDeck'
+import { SystemView } from './SystemView'
 import { WaveDeck } from './WaveDeck'
 
 const FOV = 30
@@ -26,7 +29,7 @@ interface Gate {
  * Enquadra a pilha de decks com leve inclinação; o mouse gira um pouco a vista.
  * Na previsão do Comparar, a câmera se aproxima do cursor (16 kHz) sem revelar nada.
  */
-function StageCamera({ count, focus, mode }: { count: number; focus: boolean; mode: LabMode }) {
+function StageCamera({ count, focus, mode, frontal, lift = 0, wide = false }: { count: number; focus: boolean; mode: LabMode; frontal: boolean; lift?: number; wide?: boolean }) {
   const camera = useThree((s) => s.camera)
   const size = useThree((s) => s.size)
   const gl = useThree((s) => s.gl)
@@ -53,25 +56,33 @@ function StageCamera({ count, focus, mode }: { count: number; focus: boolean; mo
   }, [gl])
 
   useFrame((_, dt) => {
-    const tan = Math.tan((FOV * Math.PI) / 360)
+    // Vista frontal: lente longa (campo estreito) e câmera de frente; quase sem perspectiva,
+    // as alturas dos três painéis ficam comparáveis.
+    const lens = camera as PerspectiveCamera
+    const goalFov = frontal ? 8 : FOV
+    if (Math.abs(lens.fov - goalFov) > 0.01) {
+      lens.fov += (goalFov - lens.fov) * (motionAllowed() ? 1 - Math.exp(-dt * 4) : 1)
+      lens.updateProjectionMatrix()
+    }
+    const tan = Math.tan((lens.fov * Math.PI) / 360)
     const aspect = size.width / size.height
     const height = stackHeight(count) + 0.6
     // Em telas largas, reserva uma faixa à esquerda para o cartão da fórmula (HTML sobre o palco).
-    const reserve = size.width > 760 ? Math.min(6, DECK_W * 0.42) : 0
+    const reserve = size.width > 760 && !wide ? Math.min(6, DECK_W * 0.42) : 0
     const width = DECK_W + 3.2 + reserve
     let distance = Math.max(height / (2 * tan), width / (2 * tan * aspect)) * 1.04
     const moving = motionAllowed()
     const sway = mode === 'cinema' ? 1.6 : 1
-    let yaw = -0.16 + (moving ? pointer.current.x * 0.1 * sway : 0)
-    const pitch = 0.2 + (moving ? -pointer.current.y * 0.05 * sway : 0)
+    let yaw = frontal ? 0 : -0.16 + (moving ? pointer.current.x * 0.1 * sway : 0)
+    const pitch = frontal ? 0.015 : 0.2 + (moving ? -pointer.current.y * 0.05 * sway : 0)
     let focusX = -reserve / 2
     if (focus) {
       const x = latestFrame.current?.panels[0]?.reading.x ?? 0.5
       focusX = axisX(x) * 0.35 - reserve * 0.45
       distance *= 0.88
-      yaw -= 0.08
+      if (!frontal) yaw -= 0.08
     }
-    const centerY = 0.2
+    const centerY = 0.2 + lift
     goal.set(focusX + Math.sin(yaw) * distance, centerY + Math.sin(pitch) * distance, Math.cos(yaw) * Math.cos(pitch) * distance)
     target.set(focusX, centerY, 0)
     const k = moving ? 1 - Math.exp(-dt * 2.6) : 1
@@ -201,6 +212,17 @@ export default function LabStage({ label }: { label: string }) {
   const replay = useRadio((s) => s.replay)
   const decks = deckConfigs(stage, station, comparing, revealed)
   const n = decks.length
+  const frontal = useRadio((s) => s.frontal)
+  const ruler = useRadio((s) => s.ruler) && stage === 1 && !comparing
+  const systemView = useRadio((s) => s.systemView)
+  const bloom = useRadio((s) => s.bloom)
+  const bloomNote = useRadio((s) => s.bloomNote)
+  useEffect(() => {
+    if (!bloomNote) return
+    const id = setTimeout(() => useRadio.getState().set({ bloomNote: null }), 6000)
+    return () => clearTimeout(id)
+  }, [bloomNote])
+  const setFlags = useRadio((s) => s.set)
   const column = n > 1 && decks.every((d) => d.kind === 'spectrum' && !d.musical)
   const scale = durationScale(mode)
   const animate = motionAllowed()
@@ -243,9 +265,12 @@ export default function LabStage({ label }: { label: string }) {
           gl.domElement.setAttribute('aria-label', label)
         }}
       >
-        <StageCamera count={n} focus={comparing && !revealed} mode={mode} />
+        <StageCamera wide={systemView} count={systemView ? 1 : ruler ? 2 : n} focus={(comparing && !revealed) || ruler} mode={mode} frontal={frontal && !systemView} lift={ruler && !systemView ? -1.6 : 0} />
+        {mode === 'cinema' && bloom ? <Bloom /> : null}
         <FloorGlow y={deckY(n - 1, n)} color={STATIONS[station].color} />
-        {decks.map((deck, i) => {
+        {systemView ? <SystemView scale={scale} /> : null}
+        {ruler && !systemView ? <DeltaRuler base={deckY(0, 1)} /> : null}
+        {!systemView && decks.map((deck, i) => {
           const unfold = comparing && revealed && deck.id !== 'main'
           return (
             <DeckMotion
@@ -261,16 +286,39 @@ export default function LabStage({ label }: { label: string }) {
             </DeckMotion>
           )
         })}
-        {column ? <ProbeColumn count={n} /> : null}
+        {column && !systemView ? <ProbeColumn count={n} /> : null}
         {active ? (
           <ParticleMorph key={track.id} specs={active.plan.specs} onPhase={(i) => setCaption(active.plan.captions[i] ?? null)} onDone={finish} />
         ) : null}
       </Canvas>
+      {bloomNote ? (
+        <p className="morph-caption" role="status">
+          {bloomNote}
+        </p>
+      ) : null}
       {caption ? (
         <p className="morph-caption" aria-live="polite">
           {caption}
         </p>
       ) : null}
+      <div className="stage-tools" role="toolbar" aria-label="Ferramentas do palco 3D">
+        <button type="button" aria-pressed={frontal} className="hmi-button stage-control" onClick={() => setFlags({ frontal: !frontal })}>
+          Vista frontal
+        </button>
+        {stage === 1 && !comparing ? (
+          <button type="button" aria-pressed={ruler} className="hmi-button stage-control" onClick={() => setFlags({ ruler: !ruler })}>
+            Régua Δf
+          </button>
+        ) : null}
+        {mode === 'cinema' ? (
+          <button type="button" aria-pressed={bloom} className="hmi-button stage-control" title="Pós-processamento: mais pesado" onClick={() => setFlags({ bloom: !bloom, bloomNote: null })}>
+            Brilho
+          </button>
+        ) : null}
+        <button type="button" aria-pressed={systemView} className="hmi-button stage-control" onClick={() => setFlags({ systemView: !systemView })}>
+          {systemView ? 'Voltar aos gráficos' : 'Sistema'}
+        </button>
+      </div>
       <div className="stage-controls">
         {active ? (
           <button type="button" className="hmi-button stage-control" onClick={finish}>

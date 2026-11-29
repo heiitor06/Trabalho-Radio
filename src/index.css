@@ -547,6 +547,35 @@
     }
   }
 
+  /* Cena das ondas chegando ao carro (ilustração em tela cheia). */
+  .waves-scene {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: #06090c;
+  }
+  .waves-scene-note {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    max-width: min(640px, calc(100% - 32px));
+    border-radius: 12px;
+    border: 1px dashed var(--line-2);
+    background: rgb(6 9 12 / 0.82);
+    padding: 8px 14px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .waves-scene-close {
+    position: absolute;
+    top: 20px;
+    left: 24px;
+    min-height: 44px;
+    padding: 0 16px;
+  }
+
   /* Modos do laboratório: Cinema, Apresentação e Técnico. */
   .mode-switch {
     display: inline-flex;
@@ -593,6 +622,18 @@
     position: absolute;
     right: 12px;
     bottom: 12px;
+  }
+  .stage-tools {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .stage-control[aria-pressed='true'] {
+    border-color: var(--accent);
+    background-color: color-mix(in srgb, var(--accent) 22%, rgb(7 10 13 / 0.85));
   }
   .stage-control {
     min-height: 36px;

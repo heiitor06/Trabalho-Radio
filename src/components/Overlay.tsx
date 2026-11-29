@@ -38,6 +38,9 @@ export function Overlay() {
           {prep.status === 'ready' && prep.source === 'partituras' ? (
             <span className="prep-pill" role="status">Gravações indisponíveis: usando as partituras</span>
           ) : null}
+          <button type="button" aria-label="Cena: ondas até o carro" onClick={() => set({ wavesScene: true })} className="hmi-button overlay-button h-11 gap-2 px-3 text-sm">
+            <Radio size={18} aria-hidden="true" /> <span className="wide-only">Ondas até o carro</span>
+          </button>
           <button type="button" aria-pressed={waves} aria-label="Ondas" onClick={() => set({ waves: !waves })} className="hmi-button overlay-button h-11 gap-2 px-3 text-sm">
             <Waves size={18} aria-hidden="true" /> <span className="wide-only">Ondas</span>
           </button>

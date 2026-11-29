@@ -12,6 +12,7 @@ import { useRadio } from './store/radioStore'
 const Scene = lazy(() => import('./components/three/Scene'))
 const loadTunnel = () => import('./components/TunnelTransition')
 const TunnelTransition = lazy(loadTunnel)
+const WavesScene = lazy(() => import('./components/WavesScene'))
 
 export default function App() {
   const view = useRadio((s) => s.view)
@@ -21,6 +22,7 @@ export default function App() {
   const tunnel = useRadio((s) => s.tunnel)
   const setTunnel = (on: boolean) => useRadio.getState().set({ tunnel: on })
   const labMode = useRadio((s) => s.labMode)
+  const wavesScene = useRadio((s) => s.wavesScene)
 
   // As estações começam a ser preparadas assim que a página abre, durante a cena da cabine.
   useEffect(() => {
@@ -74,6 +76,11 @@ export default function App() {
       )}
       {webgl ? <Overlay /> : null}
       {view === 'lab' ? <Lab origin={labOrigin} onClose={closeLab} /> : null}
+      {wavesScene ? (
+        <Suspense fallback={null}>
+          <WavesScene onClose={() => useRadio.getState().set({ wavesScene: false })} />
+        </Suspense>
+      ) : null}
       {tunnel ? (
         <Suspense fallback={null}>
           <TunnelTransition mode={labMode} onArrive={() => setView('lab')} onDone={() => setTunnel(false)} />

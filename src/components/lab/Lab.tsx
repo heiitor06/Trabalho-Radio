@@ -59,6 +59,7 @@ export function Lab({ origin, onClose }: LabProps) {
   const starting = useRadio((s) => s.starting)
   const prep = useRadio((s) => s.prep)
   const labMode = useRadio((s) => s.labMode)
+  const systemView = useRadio((s) => s.systemView)
   const set = useRadio((s) => s.set)
   const [webgl] = useState(hasWebGL)
   const webglRef = useRef(webgl)
@@ -327,7 +328,7 @@ export function Lab({ origin, onClose }: LabProps) {
                 <div className="lab-stage-box" style={STAGE_SIZE[decks - 1]}>
                   <Suspense fallback={<p className="p-6 text-ink-3">Montando o palco 3D…</p>}>
                     <LabStage label={`${text.plotLabel}. ${text.note}`} />
-                    <FormulaCard stage={stage} station={station} comparing={comparing} revealed={revealed} probe={probe} />
+                    {systemView ? null : <FormulaCard stage={stage} station={station} comparing={comparing} revealed={revealed} probe={probe} />}
                   </Suspense>
                 </div>
                 <p className="lab-stage-hint">Toque ou arraste sobre um painel para ler valores. Para leitura fina, use o modo Técnico.</p>

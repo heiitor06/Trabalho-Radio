@@ -69,7 +69,9 @@ Conferido no build de produção (`vite preview`) com o Chrome DevTools:
 - Dependência nova: KaTeX 0.19.1 (MIT), para as fórmulas. `npm audit`: 0 vulnerabilidades.
 - Sem pós-processamento (bloom): o brilho vem de linhas e materiais aditivos, para não pesar em GPU integrada.
 - Capturas: C:\Users\Carlo\Downloads\Radio-Fourier-3D\v2-*.png
-- Fase 2 (não feita): vista explodida do sistema (módulos recepção → reprodução), régua animada do Δf no espectro, vista frontal ortográfica dentro do 3D, carro 3D nas ondas, bloom opcional no modo Cinema.
+- Fase 2 (2026-11-29, feita, sem publicar por pedido do Carlos): vista explodida do sistema (seis módulos, clique abre a etapa), régua Δf (lupa abaixo do deck, ampliação de 43× escrita; em 16 kHz destaca k = 683 e 684), vista frontal (lente de 8°), cena das ondas até uma picape 3D estilizada, brilho opcional no Cinema com desligamento automático abaixo de 42 fps.
+- Medições da fase 2 (Intel UHD, 1366×768): sistema 61 fps, cena das ondas 60, Cinema sem brilho 61, com brilho 61 parado; numa transição com partículas o brilho levou a 41 fps e se desligou sozinho, com aviso. Console limpo. 15 testes, tsc, oxlint e `npm audit` (0) ok.
+- Capturas da fase 2: C:\Users\Carlo\Downloads\Radio-Fourier-3D\v3-*
 
 ## Pendências do Carlos
 - [ ] Olhar a versão local e dar ok para: push do ramo no fork, PR para Satoow/Trabalho-Radio e GitHub Pages no fork.

@@ -13,6 +13,8 @@ Projeto acadêmico (Transformada de Fourier), não é site de cliente. Vite + Re
 - Transições do laboratório: `src/lab3d/morphs.ts` monta origem e destino das partículas com `computeLabFrame` das duas etapas no mesmo instante (dados reais); só o trajeto é ilustrativo. A troca de etapa é detectada na renderização do `LabStage` (estado derivado) para os decks novos nascerem esperando. Modos: `labMode` (cinema, apresentacao, tecnico); com movimento reduzido não há túnel nem partículas.
 - Túnel de entrada: `TunnelTransition.tsx`, geometria instanciada; a cabine para de renderizar enquanto ele está na tela (`tunnel` no store). Os chunks do túnel, do palco e das fórmulas são pré-carregados quando a central abre.
 - Fórmulas: KaTeX com `\htmlClass` (só esse comando liberado em `trust`) para revelar termos em sequência. No Comparar, H_AM/H_FM só aparecem depois de Revelar.
+- Ferramentas do palco (store: `frontal`, `ruler`, `systemView`, `bloom`): vista frontal muda a lente da câmera para 8°; a régua Δf (`DeltaRuler.tsx`) é uma lupa abaixo do deck com ampliação escrita; `SystemView.tsx` é conceitual; `Bloom.tsx` mede o fps e se desliga abaixo de 42. Texto 3D sem caracteres fora do latim (nada de Δ ou →).
+- `WavesScene.tsx`: cena das ondas até a picape estilizada (sem marca); a cabine pausa enquanto ela está aberta.
 - Renderizadores criados por `quietRenderer` (sem checagem síncrona de shaders).
 - Sem desfoque no `::backdrop` do laboratório: com o palco 3D animando, custava ~10 fps em GPU integrada.
 - Cores das estações: AM `#1eaece`, FM `#d78912` (validadas com o validador de paleta da skill dataviz no fundo escuro). Tokens em `src/index.css`; os canvas (dial e gráficos) repetem os mesmos hex.
