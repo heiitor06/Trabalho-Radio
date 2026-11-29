@@ -286,7 +286,7 @@ export default function LabStage({ label }: { label: string }) {
           gl.domElement.setAttribute('aria-label', label)
         }}
       >
-        <StageCamera columns={horizontal && !systemView ? 3 : 1} wide={systemView || horizontal} count={systemView || horizontal ? 1 : ruler ? 2 : n} focus={(comparing && !revealed) || ruler} mode={mode} frontal={frontal && !systemView} lift={ruler && !systemView ? -1.6 : horizontal && !systemView ? 1.7 : 0} />
+        <StageCamera columns={horizontal && !systemView ? 3 : 1} wide={systemView || horizontal} count={systemView || horizontal ? 1 : ruler ? 2 : n} focus={(comparing && !revealed) || ruler} mode={mode} frontal={frontal && !systemView} lift={ruler && !systemView ? -1.6 : 0} />
         {mode === 'cinema' && bloom ? <Bloom /> : null}
         <FloorGlow y={horizontal ? deckY(0, 1) : deckY(n - 1, n)} color={STATIONS[station].color} />
         {systemView ? <SystemView scale={scale} /> : null}

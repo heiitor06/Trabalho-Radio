@@ -36,7 +36,7 @@ const STAGE_SIZE = [
   { aspectRatio: '16 / 15.5', maxHeight: 'min(1060px, 90vh)' },
 ]
 /** Comparar lado a lado: palco largo e baixo. */
-const STAGE_WIDE = { aspectRatio: '16 / 5.4', maxHeight: 'min(560px, 62vh)' }
+const STAGE_WIDE = { aspectRatio: '16 / 4', maxHeight: 'min(440px, 50vh)' }
 
 /** Laboratório de Fourier: as quatro etapas do receptor, com os sinais reais da reprodução. */
 export function Lab({ origin, onClose }: LabProps) {
@@ -310,33 +310,37 @@ export function Lab({ origin, onClose }: LabProps) {
 
             {view3d ? (
               <figure className="lab-stage">
+                {/* Leituras numa faixa própria acima do palco: nunca cobrem os decks. */}
                 <figcaption className="lab-hud">
+                  {showFm ? <span className="lab-hud-axis">Magnitude (dBFS) × frequência (kHz)</span> : null}
                   <span className="lab-hud-row">
-                    <span>{text.plotLabel}</span>
+                    <span>{showFm ? 'Entrada' : text.plotLabel}</span>
                     <span ref={mainReading} className="plot-reading" />
                   </span>
                   {showAfter ? (
                     <span className="lab-hud-row">
-                      <span>{text.afterLabel}</span>
+                      <span>{showFm ? 'Saída AM' : text.afterLabel}</span>
                       <span ref={afterReading} className="plot-reading" />
                     </span>
                   ) : null}
                   {showFm ? (
                     <span className="lab-hud-row">
-                      <span>Saída FM · Magnitude (dBFS) × frequência (kHz)</span>
+                      <span>Saída FM</span>
                       <span ref={fmReading} className="plot-reading" />
                     </span>
                   ) : null}
                 </figcaption>
-                {systemView ? null : (
-                  <Suspense fallback={null}>
-                    <FormulaCard stage={stage} station={station} comparing={comparing} revealed={revealed} probe={probe} />
-                  </Suspense>
-                )}
-                <div className="lab-stage-box" style={sideBySide ? STAGE_WIDE : STAGE_SIZE[decks - 1]}>
-                  <Suspense fallback={<p className="p-6 text-ink-3">Montando o palco 3D…</p>}>
-                    <LabStage label={`${text.plotLabel}. ${text.note}`} />
-                  </Suspense>
+                <div className={`lab-stage-body${sideBySide ? ' is-wide' : ''}`}>
+                  {systemView ? null : (
+                    <Suspense fallback={null}>
+                      <FormulaCard stage={stage} station={station} comparing={comparing} revealed={revealed} probe={probe} />
+                    </Suspense>
+                  )}
+                  <div className="lab-stage-box" style={sideBySide ? STAGE_WIDE : STAGE_SIZE[decks - 1]}>
+                    <Suspense fallback={<p className="p-6 text-ink-3">Montando o palco 3D…</p>}>
+                      <LabStage label={`${text.plotLabel}. ${text.note}`} />
+                    </Suspense>
+                  </div>
                 </div>
                 <p className="lab-stage-hint">Toque ou arraste sobre um painel para ler valores. Para leitura fina, use o modo Técnico.</p>
               </figure>

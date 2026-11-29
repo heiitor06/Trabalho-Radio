@@ -469,17 +469,22 @@
     width: 100%;
     touch-action: pan-y;
   }
+  .lab-stage-body {
+    position: relative;
+  }
   .lab-hud {
-    position: absolute;
-    z-index: 1;
-    top: 12px;
-    right: 12px;
-    display: grid;
-    justify-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
     gap: 6px;
-    pointer-events: none;
+    padding: 12px 12px 0;
     font-size: 13px;
     color: var(--ink-2);
+  }
+  .lab-hud-axis {
+    margin-right: 4px;
+    color: var(--ink-3);
   }
   .lab-hud-row {
     display: flex;
@@ -497,8 +502,7 @@
   }
   @media (max-width: 760px) {
     .lab-hud {
-      position: static;
-      justify-items: stretch;
+      display: grid;
       padding: 10px 10px 0;
     }
     .lab-hud-row {
@@ -654,6 +658,18 @@
     background: rgb(7 10 13 / 0.8);
     padding: 10px 14px 8px;
     pointer-events: none;
+  }
+  /* Lado a lado: os decks ocupam toda a largura, então a fórmula sobe para uma faixa acima deles. */
+  .is-wide .fx-card {
+    position: static;
+    max-width: none;
+    margin: 8px 12px 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+  .is-wide .fx-title {
+    grid-column: 1 / -1;
   }
   .fx-title {
     font-size: 12px;
