@@ -17,7 +17,7 @@ Projeto acadêmico (disciplina de Transformada de Fourier), não é site de clie
 | F6 Construção | [x] | commits `36abbd3`, `3b36224` | 2026-11-28 | Cabine 2.5D, central, dial-espectro, VOL/SINT 3D, laboratório, versão sem WebGL. |
 | F7 Qualidade | [x] | relatório abaixo, commit `5e00fe5` | 2026-11-28 | |
 | F8 Verificação final | [x] | saídas abaixo | 2026-11-28 | |
-| F9 Entrega | [~] | README, CLAUDE.md, workflow Pages | | Falta: push do ramo, PR para Satoow e Pages no fork, depois do ok do Carlos na versão local. |
+| F9 Entrega | [~] | README, CLAUDE.md, workflow Pages, site no ar | 2026-11-29 | Ramo enviado ao fork; main do fork avançado (sem force) e publicado em https://heiitor06.github.io/Trabalho-Radio/ (pedido do Carlos). Falta só o PR para o Satoow. |
 
 ## Mudanças de escopo
 - 2026-11-29 | Laboratório em "3D seletivo" (pedido do Carlos, com 3 imagens de referência de clima): faixas de frequência como blocos translúcidos, FFT em barras 3D com envelope luminoso, modo Comparar como pilha espacial com o cursor atravessando os três painéis, áudio como fita luminosa com rastro e espectro com farol do pico, ondas chegando ao carro na cabine. Reabre F3 (direção do laboratório, definida pelo próprio pedido), F6, F7 e F8. Textos, leituras, fórmulas e botões continuam em HTML. As imagens de referência serviram só de clima: nada foi copiado delas.
@@ -75,7 +75,8 @@ Conferido no build de produção (`vite preview`) com o Chrome DevTools:
 - Capturas da fase 2: C:\Users\Carlo\Downloads\Radio-Fourier-3D\v3-*
 
 ## Pendências do Carlos
-- [ ] Olhar a versão local e dar ok para: push do ramo no fork, PR para Satoow/Trabalho-Radio e GitHub Pages no fork.
+- [x] 2026-11-29: ramo `redesign-imersivo` enviado ao fork e GitHub Pages publicado (https://heiitor06.github.io/Trabalho-Radio/). Verificado no ar: estações carregam (~13 s com download), música toca, Comparar com as mesmas leituras, console limpo.
+- [ ] PR para Satoow/Trabalho-Radio (aguardando ok).
 - [ ] (Opcional) Material extra da cabine, com origem e licença.
 
 ## Créditos e licenças
