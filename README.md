@@ -27,9 +27,11 @@ Outros comandos: `npm test` (testes da matemática), `npm run typecheck` e `npm 
 1. Na cabine, mova o mouse para olhar em volta e clique em **Abrir central multimídia** (ou na própria tela do carro).
 2. Abra **Rádio** e escolha **FM · 16 kHz** ou **AM · 8 kHz**. Aperte o botão redondo para ouvir.
 3. O dial abaixo da música é o espectro real da mistura, de 4 a 20 kHz. A janela colorida é a faixa que o receptor deixa passar. Arraste o ponteiro: entre as estações o som some, e ao soltar ele trava na estação mais próxima. O botão físico **SINT**, no console, faz o mesmo; **VOL** controla o volume.
-4. Abra **Visualizar Fourier ↗**. O laboratório tem quatro etapas (**Mistura**, **FFT**, **Filtro**, **Áudio**), o cursor de leitura e o **Cálculo desta etapa**. Os gráficos aparecem como painéis 3D: barras do espectro, blocos translúcidos das faixas AM (5–11 kHz) e FM (12–20 kHz), com a faixa preservada acesa, e um feixe de luz no cursor. Toque ou arraste sobre um painel para ler valores. **Vista plana** volta aos gráficos 2D, para leitura fina (no celular o laboratório já abre assim).
-5. **Comparar AM e FM neste instante** pausa o áudio e empilha Entrada, Saída AM e Saída FM, com o mesmo cursor atravessando os três painéis.
-6. Na cabine, o botão **Ondas** mostra as duas transmissões descendo até a central: a estação sintonizada chega acesa e a outra é barrada no filtro (ilustração didática, fora de escala).
+4. Abra **Visualizar Fourier ↗**. A câmera atravessa um túnel hexagonal até o laboratório (clique ou tecla pulam). O laboratório tem quatro etapas (**Mistura**, **FFT**, **Filtro**, **Áudio**), o cursor de leitura, a fórmula da etapa e o **Cálculo desta etapa**. Os gráficos são painéis 3D: barras do espectro, blocos translúcidos das faixas AM (5–11 kHz) e FM (12–20 kHz) com a faixa preservada acesa, e um feixe de luz no cursor. Toque ou arraste sobre um painel para ler valores.
+5. Ao avançar as etapas, partículas mostram a operação com os dados do mesmo instante: a onda vira espectro (FFT), o filtro dissolve o que está fora da faixa e, no Áudio, a faixa volta ao tempo (IFFT, ainda modulada) e vira a música (demodulação). **Pular animação** e **Repetir transição** ficam no canto do palco.
+6. **Comparar AM e FM neste instante** pausa o áudio e aproxima a câmera de 16 kHz; **Revelar as duas saídas** desdobra a Entrada em Saída AM e Saída FM (vista explodida), com o mesmo cursor atravessando os três painéis.
+7. Modos no alto do laboratório: **Cinema** (transições completas), **Apresentação** (curtas; padrão) e **Técnico** (gráficos planos, para leitura fina; no celular o laboratório já abre assim).
+8. Na cabine, o botão **Ondas** mostra as duas transmissões descendo até a central: a estação sintonizada chega acesa e a outra é barrada no filtro (ilustração didática, fora de escala).
 
 O [roteiro do grupo](docs/Roteiro_para_o_grupo.md) sugere falas e uma demonstração de quatro minutos. A [proposta inicial](docs/Projeto_Radio_Virtual_Fourier.md) descreve o modelo matemático.
 
@@ -41,7 +43,8 @@ O [roteiro do grupo](docs/Roteiro_para_o_grupo.md) sugere falas e uma demonstra�
 - `src/components/three/`: a cabine em 3D (foto em camadas, tela, botões físicos, câmera).
 - `src/components/hmi/`: o sistema da central multimídia e o dial-espectro.
 - `src/components/lab/` e `src/lab/`: o laboratório de Fourier, os gráficos planos e `frame.ts`, que escolhe os sinais de cada painel (a mesma fonte para 2D e 3D).
-- `src/lab3d/`: o palco 3D do laboratório (decks de espectro e de forma de onda, faixas translúcidas, cursor, câmera).
+- `src/lab3d/`: o palco 3D do laboratório (decks de espectro e de forma de onda, faixas translúcidas, cursor, câmera), as transformações por partículas (`morphs.ts`, `ParticleMorph.tsx`) e as fórmulas (`FormulaCard.tsx`, KaTeX).
+- `src/components/TunnelTransition.tsx`: o túnel de entrada no laboratório.
 - `tests/`: `dsp-equivalencia.test.ts` compara cada função com o código original, amostra por amostra (diferença zero); `leitura-cursor.test.ts` fixa as contas do cursor.
 - `prototipo/`: a versão original em HTML/JS, mantida como referência dos testes.
 - `public/assets/`: músicas, capas, foto da cabine e mapa.
@@ -53,5 +56,5 @@ O workflow `.github/workflows/pages.yml` gera o build e publica a cada push no `
 ## Créditos
 
 - Foto da cabine (`toro-laboratorio.png`), capas, gravações e mapa: material do grupo, vindo do protótipo original (o mapa traz a indicação "IBGE" do protótipo).
-- Bibliotecas (licença MIT): React, three.js, @react-three/fiber, @react-three/drei, zustand, Vite, Tailwind CSS. Ícones: lucide-react (ISC).
+- Bibliotecas (licença MIT): React, three.js, @react-three/fiber, @react-three/drei, zustand, Vite, Tailwind CSS, KaTeX. Ícones: lucide-react (ISC).
 - Fontes (SIL Open Font License, via Fontsource): Barlow, Barlow Condensed, Azeret Mono.

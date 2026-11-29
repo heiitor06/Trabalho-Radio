@@ -29,7 +29,12 @@ export default function App() {
 
   // Com a central aberta, o túnel já fica carregado: o clique em Visualizar Fourier não espera a rede.
   useEffect(() => {
-    if (view === 'central' && webgl) void loadTunnel()
+    if (view === 'central' && webgl) {
+      void loadTunnel()
+      // O palco 3D e as fórmulas do laboratório também, para não haver espera ao chegar.
+      void import('./lab3d/LabStage')
+      void import('./lab3d/FormulaCard')
+    }
   }, [view, webgl])
 
   // Esc volta um nível: da central para a cabine (o laboratório trata o seu próprio Esc).

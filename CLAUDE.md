@@ -10,6 +10,10 @@ Projeto acadêmico (Transformada de Fourier), não é site de cliente. Vite + Re
 - A cena para de renderizar com o laboratório aberto (`frameloop="never"`).
 - Laboratório: `src/lab/frame.ts` (`computeLabFrame`) escolhe os sinais de cada painel; o 2D (`plotSignal`) e o 3D (`src/lab3d/`) só desenham. As contas do cursor ficam em `probeReading` (testadas em `tests/leitura-cursor.test.ts`). O 3D lê o quadro publicado (`latestFrame`) a cada quadro de animação; nada de dado inventado nos decks.
 - Texto 3D com `Text` do drei usando os WOFF locais do Fontsource (sem CDN). Evitar caracteres fora do subconjunto latino nos textos 3D (o troika buscaria fonte na rede).
+- Transições do laboratório: `src/lab3d/morphs.ts` monta origem e destino das partículas com `computeLabFrame` das duas etapas no mesmo instante (dados reais); só o trajeto é ilustrativo. A troca de etapa é detectada na renderização do `LabStage` (estado derivado) para os decks novos nascerem esperando. Modos: `labMode` (cinema, apresentacao, tecnico); com movimento reduzido não há túnel nem partículas.
+- Túnel de entrada: `TunnelTransition.tsx`, geometria instanciada; a cabine para de renderizar enquanto ele está na tela (`tunnel` no store). Os chunks do túnel, do palco e das fórmulas são pré-carregados quando a central abre.
+- Fórmulas: KaTeX com `\htmlClass` (só esse comando liberado em `trust`) para revelar termos em sequência. No Comparar, H_AM/H_FM só aparecem depois de Revelar.
+- Renderizadores criados por `quietRenderer` (sem checagem síncrona de shaders).
 - Sem desfoque no `::backdrop` do laboratório: com o palco 3D animando, custava ~10 fps em GPU integrada.
 - Cores das estações: AM `#1eaece`, FM `#d78912` (validadas com o validador de paleta da skill dataviz no fundo escuro). Tokens em `src/index.css`; os canvas (dial e gráficos) repetem os mesmos hex.
 - Fotos reais da Toro enviadas pelo Carlos: só referência visual, sem licença para embutir.

@@ -18,6 +18,7 @@ import { setVolume } from '../../audio/engine'
 import { sweepTo } from '../../audio/tuner'
 import { motionAllowed } from '../../lib/motion'
 import { DIAL_MAX, DIAL_MIN, STATIONS } from '../../lib/stations'
+import { quietRenderer } from '../../lib/renderer'
 import { useRadio } from '../../store/radioStore'
 import { CentralUI, SCREEN_H, SCREEN_W } from '../hmi/CentralUI'
 import { coverScale, DEPTH, FOV, IMG_H, IMG_W, KNOBS, photoSize, photoToWorld, SCREEN_RECT } from './layout'
@@ -359,7 +360,7 @@ export default function Scene({ onOpenLab }: SceneProps) {
       frameloop={paused ? 'never' : 'always'}
       camera={{ fov: FOV, near: 0.05, far: 100, position: [0, 0, 0] }}
       dpr={[1, 1.75]}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={(defaults) => quietRenderer({ ...defaults, antialias: true, powerPreference: 'high-performance' })}
       className="scene-canvas"
       onCreated={({ gl }) => {
         gl.debug.checkShaderErrors = false

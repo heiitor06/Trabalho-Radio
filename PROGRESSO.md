@@ -22,6 +22,8 @@ Projeto acadêmico (disciplina de Transformada de Fourier), não é site de clie
 ## Mudanças de escopo
 - 2026-11-29 | Laboratório em "3D seletivo" (pedido do Carlos, com 3 imagens de referência de clima): faixas de frequência como blocos translúcidos, FFT em barras 3D com envelope luminoso, modo Comparar como pilha espacial com o cursor atravessando os três painéis, áudio como fita luminosa com rastro e espectro com farol do pico, ondas chegando ao carro na cabine. Reabre F3 (direção do laboratório, definida pelo próprio pedido), F6, F7 e F8. Textos, leituras, fórmulas e botões continuam em HTML. As imagens de referência serviram só de clima: nada foi copiado delas.
 
+- 2026-11-29 | Laboratório "cinematográfico" (pedido do Carlos com 3 GIFs de referência: túnel hexagonal, KIRA, smartwatch; quadros extraídos e analisados). Fase 1 feita: túnel de entrada, transformações por partículas entre etapas com dados reais, vista explodida no Comparar, faixas que nascem em f_c, fórmulas KaTeX reveladas em sequência, modos Cinema/Apresentação/Técnico, pular/repetir. Fase 2 pendente (abaixo).
+
 ## Decisões (2026-11-28)
 - Migrar para Vite + TypeScript + React + R3F. A matemática foi portada sem mudanças e é comparada número a número com o `sinal.js` original (7 testes, diferença zero).
 - Conta heiitor06 sem acesso de escrita ao Satoow/Trabalho-Radio: trabalho no fork, ramo `redesign-imersivo`, e pull request para o Satoow no fim.
@@ -60,6 +62,14 @@ Conferido no build de produção (`vite preview`) com o Chrome DevTools:
 - Celular: o laboratório abre na vista plana (decks 3D ficam pequenos em retrato); o botão Vista 3D continua disponível. Sem rolagem horizontal.
 - Testes: 15 passando (7 equivalência do DSP, 4 sintonia, 4 leitura do cursor). tsc e oxlint sem erros.
 - Capturas: C:\Users\Carlo\Downloads\Radio-Fourier-3D\
+
+## Laboratório cinematográfico (2026-11-29)
+- Verificado no navegador (Intel UHD, 1366×768), modo Cinema: túnel 51 fps (Apresentação 47; antes da otimização 28), Mistura→FFT 49, FFT 60, FFT→Filtro 47, Filtro 57, Filtro→Áudio 55, Áudio 52, previsão 54, revelação 52. Console limpo.
+- Comparar: antes de Revelar a fórmula mostra só os limites das faixas; depois, H_AM[683] = 0 e H_FM[683] = 1, coerente com as leituras (entrada −9,4 dBFS, AM < −72, FM −9,4).
+- Dependência nova: KaTeX 0.19.1 (MIT), para as fórmulas. `npm audit`: 0 vulnerabilidades.
+- Sem pós-processamento (bloom): o brilho vem de linhas e materiais aditivos, para não pesar em GPU integrada.
+- Capturas: C:\Users\Carlo\Downloads\Radio-Fourier-3D\v2-*.png
+- Fase 2 (não feita): vista explodida do sistema (módulos recepção → reprodução), régua animada do Δf no espectro, vista frontal ortográfica dentro do 3D, carro 3D nas ondas, bloom opcional no modo Cinema.
 
 ## Pendências do Carlos
 - [ ] Olhar a versão local e dar ok para: push do ramo no fork, PR para Satoow/Trabalho-Radio e GitHub Pages no fork.

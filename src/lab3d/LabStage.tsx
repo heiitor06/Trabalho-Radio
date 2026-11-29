@@ -5,6 +5,7 @@ import { broadcast, position } from '../audio/engine'
 import { computeLabFrame, latestFrame, type LabFrame } from '../lab/frame'
 import { motionAllowed } from '../lib/motion'
 import { STATIONS } from '../lib/stations'
+import { quietRenderer } from '../lib/renderer'
 import { useRadio, type LabMode, type Stage } from '../store/radioStore'
 import { deckConfigs } from './decks'
 import { axisX, DECK_D, DECK_H, DECK_W, deckY, PROBE, stackHeight } from './layout'
@@ -233,7 +234,7 @@ export default function LabStage({ label }: { label: string }) {
       <Canvas
         className="lab-stage-canvas"
         dpr={[1, 1.5]}
-        gl={{ antialias: true, alpha: true }}
+        gl={(defaults) => quietRenderer({ ...defaults, antialias: true, alpha: true })}
         camera={{ fov: FOV, near: 0.1, far: 300, position: [0, 6, 40] }}
         onCreated={({ gl }) => {
           // Sem a checagem síncrona de shaders (custa desempenho e só gera avisos do ANGLE).

@@ -17,6 +17,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { durationScale, easeInOutCubic } from '../lab3d/motion'
 import { STATIONS } from '../lib/stations'
+import { quietRenderer } from '../lib/renderer'
 import type { LabMode } from '../store/radioStore'
 
 const SEGMENTS = 22
@@ -193,7 +194,7 @@ export default function TunnelTransition({ mode, onArrive, onDone }: { mode: Lab
       <Canvas
         dpr={[1, 1.25]}
         camera={{ fov: 72, near: 0.05, far: 80, position: [0, 0, 3] }}
-        gl={{ antialias: true }}
+        gl={(defaults) => quietRenderer({ ...defaults, antialias: true })}
         onCreated={({ gl }) => {
           gl.debug.checkShaderErrors = false
           gl.setClearColor('#05070a')
