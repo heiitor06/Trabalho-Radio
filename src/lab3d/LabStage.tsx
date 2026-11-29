@@ -1,25 +1,38 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AdditiveBlending, CanvasTexture, Vector3, type Group, type Mesh } from 'three'
-import { latestFrame } from '../lab/frame'
+import { broadcast, position } from '../audio/engine'
+import { computeLabFrame, latestFrame, type LabFrame } from '../lab/frame'
 import { motionAllowed } from '../lib/motion'
 import { STATIONS } from '../lib/stations'
-import { useRadio } from '../store/radioStore'
+import { useRadio, type LabMode, type Stage } from '../store/radioStore'
 import { deckConfigs } from './decks'
 import { axisX, DECK_D, DECK_H, DECK_W, deckY, PROBE, stackHeight } from './layout'
+import { durationScale, easeOutBack, easeOutCubic, clamp01 } from './motion'
+import { fftToFilter, filterToAudio, mixToFft, type MorphPlan } from './morphs'
+import { ParticleMorph } from './ParticleMorph'
 import { SpectrumDeck } from './SpectrumDeck'
 import { WaveDeck } from './WaveDeck'
 
 const FOV = 30
 
-/** Enquadra a pilha de decks com uma leve inclinação; o mouse gira um pouco a vista. */
-function StageCamera({ count }: { count: number }) {
+/** Portão compartilhado: os decks novos esperam a transição terminar (ou ser pulada). */
+interface Gate {
+  open: boolean
+}
+
+/**
+ * Enquadra a pilha de decks com leve inclinação; o mouse gira um pouco a vista.
+ * Na previsão do Comparar, a câmera se aproxima do cursor (16 kHz) sem revelar nada.
+ */
+function StageCamera({ count, focus, mode }: { count: number; focus: boolean; mode: LabMode }) {
   const camera = useThree((s) => s.camera)
   const size = useThree((s) => s.size)
   const gl = useThree((s) => s.gl)
   const pointer = useRef({ x: 0, y: 0 })
   const current = useMemo(() => ({ pos: new Vector3(0, 6, 40), target: new Vector3() }), [])
   const goal = useMemo(() => new Vector3(), [])
+  const target = useMemo(() => new Vector3(), [])
 
   useEffect(() => {
     const el = gl.domElement
@@ -42,37 +55,79 @@ function StageCamera({ count }: { count: number }) {
     const tan = Math.tan((FOV * Math.PI) / 360)
     const aspect = size.width / size.height
     const height = stackHeight(count) + 0.6
-    const width = DECK_W + 3.2
-    const distance = Math.max(height / (2 * tan), width / (2 * tan * aspect)) * 1.04
+    // Em telas largas, reserva uma faixa à esquerda para o cartão da fórmula (HTML sobre o palco).
+    const reserve = size.width > 760 ? Math.min(6, DECK_W * 0.42) : 0
+    const width = DECK_W + 3.2 + reserve
+    let distance = Math.max(height / (2 * tan), width / (2 * tan * aspect)) * 1.04
     const moving = motionAllowed()
-    const yaw = -0.16 + (moving ? pointer.current.x * 0.1 : 0)
-    const pitch = 0.2 + (moving ? -pointer.current.y * 0.05 : 0)
+    const sway = mode === 'cinema' ? 1.6 : 1
+    let yaw = -0.16 + (moving ? pointer.current.x * 0.1 * sway : 0)
+    const pitch = 0.2 + (moving ? -pointer.current.y * 0.05 * sway : 0)
+    let focusX = -reserve / 2
+    if (focus) {
+      const x = latestFrame.current?.panels[0]?.reading.x ?? 0.5
+      focusX = axisX(x) * 0.35 - reserve * 0.45
+      distance *= 0.88
+      yaw -= 0.08
+    }
     const centerY = 0.2
-    goal.set(Math.sin(yaw) * distance, centerY + Math.sin(pitch) * distance, Math.cos(yaw) * Math.cos(pitch) * distance)
-    const k = moving ? 1 - Math.exp(-dt * 3) : 1
+    goal.set(focusX + Math.sin(yaw) * distance, centerY + Math.sin(pitch) * distance, Math.cos(yaw) * Math.cos(pitch) * distance)
+    target.set(focusX, centerY, 0)
+    const k = moving ? 1 - Math.exp(-dt * 2.6) : 1
     current.pos.lerp(goal, k)
-    current.target.set(0, centerY, 0)
+    current.target.lerp(target, k)
     camera.position.copy(current.pos)
     camera.lookAt(current.target)
   })
   return null
 }
 
-/** Cada deck sobe do chão ao entrar (uma vez); com movimento reduzido, aparece pronto. */
-function Rise({ y, children }: { y: number; children: ReactNode }) {
+interface DeckMotionProps {
+  y: number
+  /** Espera (s) antes de entrar, a menos que o portão abra antes. */
+  wait: number
+  gate: Gate
+  /** Vista explodida: o deck sai de dentro do deck de entrada (y de origem) com atraso escalonado. */
+  unfoldFrom?: number
+  order?: number
+  scale: number
+  children: ReactNode
+}
+
+/** Entrada de cada deck: sobe do chão, ou se desdobra a partir do deck de entrada (Comparar). */
+function DeckMotion({ y, wait, gate, unfoldFrom, order = 0, scale, children }: DeckMotionProps) {
   const group = useRef<Group>(null)
   const born = useRef<number | null>(null)
+  const start = useRef<number | null>(null)
   useFrame(({ clock }) => {
     const g = group.current
     if (!g) return
-    if (born.current === null) born.current = clock.elapsedTime
-    const t = motionAllowed() ? Math.min(1, (clock.elapsedTime - born.current) / 0.55) : 1
-    const eased = 1 - (1 - t) ** 3
-    g.scale.y = Math.max(0.001, eased)
-    g.position.y += (y - g.position.y) * (motionAllowed() ? 0.18 : 1)
+    const now = clock.elapsedTime
+    if (born.current === null) born.current = now
+    const moving = motionAllowed()
+    if (start.current === null) {
+      if (!moving || gate.open || now - born.current >= wait) start.current = now
+      else {
+        g.visible = false
+        return
+      }
+    }
+    g.visible = true
+    if (unfoldFrom !== undefined) {
+      const t = moving ? clamp01((now - start.current - order * 0.14 * scale) / (0.9 * scale)) : 1
+      const e = easeOutBack(t, 1.15)
+      g.position.y = unfoldFrom + (y - unfoldFrom) * e
+      g.position.z = -1.8 * (1 - easeOutCubic(t))
+      g.rotation.x = -0.45 * (1 - easeOutCubic(t))
+      g.scale.setScalar(0.9 + 0.1 * easeOutCubic(t))
+      return
+    }
+    const t = moving ? clamp01((now - start.current) / (0.55 * Math.max(0.7, scale))) : 1
+    g.scale.y = Math.max(0.001, easeOutCubic(t))
+    g.position.y += (y - g.position.y) * (moving ? 0.18 : 1)
   })
   return (
-    <group ref={group} position={[0, y, 0]} scale={[1, 0.001, 1]}>
+    <group ref={group} position={[0, unfoldFrom ?? y, 0]} scale={[1, unfoldFrom === undefined ? 0.001 : 0.9, 1]} visible={false}>
       {children}
     </group>
   )
@@ -116,36 +171,116 @@ function FloorGlow({ y, color }: { y: number; color: string }) {
   )
 }
 
+const BASE_DURATION: Record<string, number> = { '0>1': 1.8, '1>2': 1.6, '2>3': 2.5 }
+
+/** Monta a transformação entre duas etapas com os sinais reais deste instante (ou null se não houver). */
+function planTransition(from: Stage, to: Stage, mode: LabMode): MorphPlan | null {
+  const data = broadcast()
+  if (!data || to !== from + 1) return null
+  const state = useRadio.getState()
+  const time = position()
+  const base = { station: state.station, comparing: false, revealed: false, probe: state.probe }
+  const frame = (stage: Stage): LabFrame => computeLabFrame(data, { ...base, stage }, time)
+  const a = frame(from)
+  const b = frame(to)
+  const panel = (f: LabFrame, id: 'main' | 'after') => f.panels.find((p) => p.id === id)!
+  const n = mode === 'cinema' ? 2600 : 1600
+  const duration = BASE_DURATION[`${from}>${to}`] * durationScale(mode)
+  if (from === 0) return mixToFft(panel(a, 'main'), panel(b, 'main'), state.station, n, duration)
+  if (from === 1) return fftToFilter(panel(a, 'main'), panel(b, 'after'), state.station, n, duration)
+  return filterToAudio(panel(a, 'after'), panel(b, 'main'), data, state.station, n, duration)
+}
+
 export default function LabStage({ label }: { label: string }) {
   const stage = useRadio((s) => s.stage)
   const station = useRadio((s) => s.station)
   const comparing = useRadio((s) => s.comparing)
   const revealed = useRadio((s) => s.revealed)
+  const mode = useRadio((s) => s.labMode)
+  const replay = useRadio((s) => s.replay)
   const decks = deckConfigs(stage, station, comparing, revealed)
   const n = decks.length
   const column = n > 1 && decks.every((d) => d.kind === 'spectrum' && !d.musical)
+  const scale = durationScale(mode)
+  const animate = motionAllowed()
+
+  // Estado derivado da etapa anterior (padrão do React): a troca é detectada já na renderização,
+  // para que os decks novos nasçam esperando as partículas.
+  const [track, setTrack] = useState<{ stage: Stage; replay: number; id: number; active: { plan: MorphPlan; gate: Gate } | null }>(() => ({
+    stage,
+    replay,
+    id: 0,
+    active: null,
+  }))
+  if (track.stage !== stage || track.replay !== replay) {
+    const from = (track.replay !== replay ? stage - 1 : track.stage) as Stage
+    const plan = animate && !comparing ? planTransition(from, stage, mode) : null
+    setTrack({ stage, replay, id: track.id + 1, active: plan ? { plan, gate: { open: false } } : null })
+  }
+  const active = track.active
+  const [caption, setCaption] = useState<string | null>(null)
+  const finish = () => {
+    if (active) active.gate.open = true
+    setCaption(null)
+    setTrack((t) => ({ ...t, active: null }))
+  }
+
+  const idleGate = useMemo<Gate>(() => ({ open: true }), [])
+  const gate = active?.gate ?? idleGate
 
   return (
-    <Canvas
-      className="lab-stage-canvas"
-      dpr={[1, 1.5]}
-      gl={{ antialias: true, alpha: true }}
-      camera={{ fov: FOV, near: 0.1, far: 300, position: [0, 6, 40] }}
-      onCreated={({ gl }) => {
-        // Sem a checagem síncrona de shaders (custa desempenho e só gera avisos do ANGLE).
-        gl.debug.checkShaderErrors = false
-        gl.domElement.setAttribute('role', 'img')
-        gl.domElement.setAttribute('aria-label', label)
-      }}
-    >
-      <StageCamera count={n} />
-      <FloorGlow y={deckY(n - 1, n)} color={STATIONS[station].color} />
-      {decks.map((deck, i) => (
-        <Rise key={`${deck.id}-${deck.kind}-${deck.musical}-${stage}-${comparing}`} y={deckY(i, n)}>
-          {deck.kind === 'spectrum' ? <SpectrumDeck config={deck} /> : <WaveDeck config={deck} />}
-        </Rise>
-      ))}
-      {column ? <ProbeColumn count={n} /> : null}
-    </Canvas>
+    <>
+      <Canvas
+        className="lab-stage-canvas"
+        dpr={[1, 1.5]}
+        gl={{ antialias: true, alpha: true }}
+        camera={{ fov: FOV, near: 0.1, far: 300, position: [0, 6, 40] }}
+        onCreated={({ gl }) => {
+          // Sem a checagem síncrona de shaders (custa desempenho e só gera avisos do ANGLE).
+          gl.debug.checkShaderErrors = false
+          gl.domElement.setAttribute('role', 'img')
+          gl.domElement.setAttribute('aria-label', label)
+        }}
+      >
+        <StageCamera count={n} focus={comparing && !revealed} mode={mode} />
+        <FloorGlow y={deckY(n - 1, n)} color={STATIONS[station].color} />
+        {decks.map((deck, i) => {
+          const unfold = comparing && revealed && deck.id !== 'main'
+          return (
+            <DeckMotion
+              key={`${deck.id}-${deck.kind}-${deck.musical}-${stage}-${comparing}-${track.id}`}
+              y={deckY(i, n)}
+              wait={active?.plan.reveal[deck.id] ?? 0}
+              gate={gate}
+              unfoldFrom={unfold ? deckY(0, n) : undefined}
+              order={i}
+              scale={scale}
+            >
+              {deck.kind === 'spectrum' ? <SpectrumDeck config={deck} /> : <WaveDeck config={deck} />}
+            </DeckMotion>
+          )
+        })}
+        {column ? <ProbeColumn count={n} /> : null}
+        {active ? (
+          <ParticleMorph key={track.id} specs={active.plan.specs} onPhase={(i) => setCaption(active.plan.captions[i] ?? null)} onDone={finish} />
+        ) : null}
+      </Canvas>
+      {caption ? (
+        <p className="morph-caption" aria-live="polite">
+          {caption}
+        </p>
+      ) : null}
+      <div className="stage-controls">
+        {active ? (
+          <button type="button" className="hmi-button stage-control" onClick={finish}>
+            Pular animação
+          </button>
+        ) : stage > 0 && !comparing && mode !== 'tecnico' && animate ? (
+          <button type="button" className="hmi-button stage-control" onClick={() => useRadio.getState().set({ replay: replay + 1 })}>
+            Repetir transição
+          </button>
+        ) : null}
+      </div>
+    </>
   )
 }

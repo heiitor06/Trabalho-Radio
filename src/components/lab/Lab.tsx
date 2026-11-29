@@ -8,12 +8,13 @@ import { plotSignal, PLOT_LEFT, PLOT_RIGHT, PROBE_MAX } from '../../lab/plot'
 import { STAGE_BUTTONS, stageText } from '../../lab/texts'
 import { trackTime } from '../../lib/format'
 import { STATIONS } from '../../lib/stations'
-import { useRadio, type Stage } from '../../store/radioStore'
+import { useRadio, type LabMode, type Stage } from '../../store/radioStore'
 import { motionAllowed } from '../../lib/motion'
 import { hasWebGL } from '../../lib/webgl'
 
 // O palco 3D usa three.js: carrega à parte, só quando o laboratório abre.
 const LabStage = lazy(() => import('../../lab3d/LabStage'))
+const FormulaCard = lazy(() => import('../../lab3d/FormulaCard').then((m) => ({ default: m.FormulaCard })))
 
 interface LabProps {
   /** Retângulo do dial na tela: o laboratório se abre a partir dele. */
@@ -22,6 +23,12 @@ interface LabProps {
 }
 
 const FRAME_MS = 64
+
+const MODES: { id: LabMode; label: string; hint: string }[] = [
+  { id: 'cinema', label: 'Cinema', hint: 'Transições completas, com partículas e câmera' },
+  { id: 'apresentacao', label: 'Apresentação', hint: 'Transições curtas e gráficos estáveis' },
+  { id: 'tecnico', label: 'Técnico', hint: 'Gráficos planos, para leitura fina' },
+]
 /** Proporção e altura máxima do palco 3D conforme o número de decks empilhados. */
 const STAGE_SIZE = [
   { aspectRatio: '16 / 7.4', maxHeight: 'min(560px, 60vh)' },
@@ -51,10 +58,11 @@ export function Lab({ origin, onClose }: LabProps) {
   const playing = useRadio((s) => s.playing)
   const starting = useRadio((s) => s.starting)
   const prep = useRadio((s) => s.prep)
-  const labView = useRadio((s) => s.labView)
+  const labMode = useRadio((s) => s.labMode)
   const set = useRadio((s) => s.set)
   const [webgl] = useState(hasWebGL)
-  const view3d = webgl && labView === '3d'
+  const webglRef = useRef(webgl)
+  const view3d = webgl && labMode !== 'tecnico'
   const text = stageText(stage, station, comparing, revealed)
   const track = RadioMusic.tracks[station]
   const showAfter = stage >= 2 && !(comparing && !revealed)
@@ -76,7 +84,7 @@ export function Lab({ origin, onClose }: LabProps) {
       const span = spans[panel.id]
       if (span) span.textContent = panel.reading.point
       const canvas = canvases[panel.id]
-      if (state.labView === '2d' && canvas) plotSignal(canvas, panel.data, panel.options)
+      if ((state.labMode === 'tecnico' || !webglRef.current) && canvas) plotSignal(canvas, panel.data, panel.options)
     }
     const math = frame.panels.filter((panel) => panel.reading.cursorMath).at(-1)?.reading.cursorMath
     if (cursorMath.current && math) cursorMath.current.textContent = math
@@ -126,6 +134,15 @@ export function Lab({ origin, onClose }: LabProps) {
           { transform: 'none', opacity: 1 },
         ],
         { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' },
+      )
+    } else if (box && motionAllowed()) {
+      // Vindo do túnel: o laboratório surge do fundo, aproximando-se.
+      box.animate(
+        [
+          { transform: 'scale(0.94)', opacity: 0, filter: 'blur(6px)' },
+          { transform: 'none', opacity: 1, filter: 'blur(0)' },
+        ],
+        { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' },
       )
     }
   }, [origin])
@@ -180,14 +197,21 @@ export function Lab({ origin, onClose }: LabProps) {
           </div>
           <div className="flex gap-2">
             {webgl ? (
-              <button
-                type="button"
-                aria-pressed={labView === '2d'}
-                onClick={() => set({ labView: labView === '3d' ? '2d' : '3d' })}
-                className="hmi-button h-11 px-4 text-sm"
-              >
-                {labView === '3d' ? 'Vista plana' : 'Vista 3D'}
-              </button>
+              <div role="radiogroup" aria-label="Modo do laboratório" className="mode-switch">
+                {MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={labMode === m.id}
+                    title={m.hint}
+                    onClick={() => set({ labMode: m.id })}
+                    className="mode-option"
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
             ) : null}
             <button type="button" autoFocus onClick={onClose} className="hmi-button h-11 px-4 text-sm">
               Voltar ao rádio
@@ -303,9 +327,10 @@ export function Lab({ origin, onClose }: LabProps) {
                 <div className="lab-stage-box" style={STAGE_SIZE[decks - 1]}>
                   <Suspense fallback={<p className="p-6 text-ink-3">Montando o palco 3D…</p>}>
                     <LabStage label={`${text.plotLabel}. ${text.note}`} />
+                    <FormulaCard stage={stage} station={station} comparing={comparing} revealed={revealed} probe={probe} />
                   </Suspense>
                 </div>
-                <p className="lab-stage-hint">Toque ou arraste sobre um painel para ler valores. Para leitura fina, use a Vista plana.</p>
+                <p className="lab-stage-hint">Toque ou arraste sobre um painel para ler valores. Para leitura fina, use o modo Técnico.</p>
               </figure>
             ) : (
               <figure className="plot-figure">

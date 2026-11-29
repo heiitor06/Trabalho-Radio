@@ -9,6 +9,7 @@ import { bandLabel, STATIONS, type StationId } from '../lib/stations'
 import { motionAllowed } from '../lib/motion'
 import { useRadio } from '../store/radioStore'
 import { DeckFrame, type Tick } from './DeckFrame'
+import { clamp01, easeOutBack } from './motion'
 import { GlowLine } from './glowLine'
 import { axisX, DECK_D, DECK_H, DECK_W, FONT, INK, INK_2, type DeckConfig } from './layout'
 
@@ -46,8 +47,19 @@ function BandVolume({ id, state }: { id: StationId; state: 'lit' | 'dim' | 'neut
   const fill = state === 'lit' ? 0.12 : state === 'neutral' ? 0.06 : 0.025
   const edge = state === 'lit' ? 1 : state === 'neutral' ? 0.55 : 0.22
   const verdict = state === 'lit' ? ' · passa' : state === 'dim' ? ' · atenuada' : ''
+  // A faixa nasce na frequência central (f_c) e se expande até f_c ± B; depois o rótulo aparece.
+  const volume = useRef<Group>(null)
+  const caption = useRef<Group>(null)
+  const born = useRef<number | null>(null)
+  useFrame(({ clock }) => {
+    if (born.current === null) born.current = clock.elapsedTime
+    const t = motionAllowed() ? clamp01((clock.elapsedTime - born.current - 0.12) / 0.75) : 1
+    if (volume.current) volume.current.scale.x = Math.max(0.015, easeOutBack(t, 1.2))
+    if (caption.current) caption.current.visible = t > 0.6
+  })
   return (
     <group position={[(from + to) / 2, DECK_H / 2, 0]}>
+      <group ref={volume} scale-x={0.015}>
       <mesh>
         <boxGeometry args={[to - from, DECK_H, DECK_D * 0.86]} />
         <meshBasicMaterial color={s.color} transparent opacity={fill} depthWrite={false} toneMapped={false} />
@@ -59,6 +71,8 @@ function BandVolume({ id, state }: { id: StationId; state: 'lit' | 'dim' | 'neut
           <meshBasicMaterial color={s.color} transparent opacity={0.22} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
         </mesh>
       ) : null}
+      </group>
+      <group ref={caption} visible={false}>
       <mesh position={[-(to - from) / 2 + 0.12, DECK_H / 2 + 0.2, -DECK_D * 0.43]}>
         <planeGeometry args={[0.1, 0.1]} />
         <meshBasicMaterial color={s.color} toneMapped={false} transparent opacity={state === 'dim' ? 0.45 : 1} />
@@ -73,6 +87,7 @@ function BandVolume({ id, state }: { id: StationId; state: 'lit' | 'dim' | 'neut
       >
         {`${s.mode} · ${bandLabel(s)}${verdict}`}
       </Text>
+      </group>
     </group>
   )
 }

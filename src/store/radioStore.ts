@@ -6,6 +6,8 @@ import { STATIONS } from '../lib/stations'
 export type View = 'cockpit' | 'central' | 'lab'
 export type AppId = 'home' | 'radio' | 'musica' | 'gps' | 'email'
 export type Stage = 0 | 1 | 2 | 3
+/** Cinema: transições completas. Apresentação: curtas. Técnico: gráficos planos, sem animação. */
+export type LabMode = 'cinema' | 'apresentacao' | 'tecnico'
 
 export interface Prep {
   status: 'idle' | 'loading' | 'ready' | 'error'
@@ -36,8 +38,13 @@ interface RadioState {
   probe: number
   waves: boolean
   touchSound: boolean
-  /** Laboratório em 3D (decks holográficos) ou na vista plana de leitura fina. */
-  labView: '3d' | '2d'
+  labMode: LabMode
+  /** O túnel de entrada está na tela (a cabine para de renderizar por trás). */
+  tunnel: boolean
+  /** Incrementado para repetir a última transição do laboratório. */
+  replay: number
+  /** Incrementado para pular a transição em andamento. */
+  skip: number
 
   setView: (view: View) => void
   openApp: (app: AppId) => void
@@ -62,8 +69,11 @@ export const useRadio = create<RadioState>((set) => ({
   probe: 341,
   waves: false,
   touchSound: false,
-  // Em telas estreitas os decks 3D ficam pequenos: o laboratório abre na vista plana.
-  labView: typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches ? '2d' : '3d',
+  // Em telas estreitas os decks 3D ficam pequenos: o laboratório abre no modo técnico (plano).
+  labMode: typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches ? 'tecnico' : 'apresentacao',
+  replay: 0,
+  tunnel: false,
+  skip: 0,
 
   setView: (view) => set({ view }),
   openApp: (app) => set(app === 'radio' ? { app, radioScreen: 'choices' } : { app }),

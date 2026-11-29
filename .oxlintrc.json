@@ -19,7 +19,8 @@
     {
       "files": [
         "src/components/three/**",
-        "src/lab3d/**"
+        "src/lab3d/**",
+        "src/components/TunnelTransition.tsx"
       ],
       "rules": {
         "react/immutability": "off"

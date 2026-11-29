@@ -353,7 +353,7 @@ interface SceneProps {
 /** Cabine da Toro: foto em camadas com parallax, central 3D e botões físicos. */
 export default function Scene({ onOpenLab }: SceneProps) {
   // Com o laboratório aberto a cabine fica parada atrás dele: não há por que redesenhá-la.
-  const paused = useRadio((s) => s.view === 'lab')
+  const paused = useRadio((s) => s.view === 'lab' || s.tunnel)
   return (
     <Canvas
       frameloop={paused ? 'never' : 'always'}
