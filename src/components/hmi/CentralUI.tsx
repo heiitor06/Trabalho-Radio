@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight, LayoutGrid, Mail, Map, Music, Pause, Play, Radio, Volume2 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
-import { play, prepare, selectStation, setVolume, toggle } from '../../audio/engine'
+import { ChevronLeft, ChevronRight, LayoutGrid, Mail, Map, Music, Pause, Play, Radio, SkipBack, SkipForward, Volume1, Volume2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { play, position, prepare, selectStation, setVolume, toggle, trackDuration } from '../../audio/engine'
 import { RadioMusic } from '../../dsp/music'
 import { touchFeedback } from '../../lib/feedback'
 import { STATIONS, type StationId } from '../../lib/stations'
@@ -157,35 +157,98 @@ function PrepBar() {
   )
 }
 
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+
+/** Barra de progresso da faixa: posição real da reprodução, atualizada sem re-renderizar o React. */
+function TrackProgress() {
+  const playing = useRadio((s) => s.playing)
+  const station = useRadio((s) => s.station)
+  const message = useRadio((s) => s.message)
+  const bar = useRef<HTMLDivElement>(null)
+  const fill = useRef<HTMLDivElement>(null)
+  const elapsed = useRef<HTMLSpanElement>(null)
+  const remaining = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    let frame = 0
+    let last = -1
+    const paint = () => {
+      const total = trackDuration()
+      const now = position()
+      const second = Math.floor(now * 4)
+      if (total && fill.current) fill.current.style.transform = `scaleX(${now / total})`
+      if (second !== last) {
+        last = second
+        if (elapsed.current) elapsed.current.textContent = clock(now)
+        if (remaining.current) remaining.current.textContent = `−${clock(Math.max(0, total - now))}`
+        bar.current?.setAttribute('aria-valuenow', String(Math.floor(now)))
+        bar.current?.setAttribute('aria-valuetext', `${clock(now)} de ${clock(total)}`)
+      }
+      if (playing) frame = requestAnimationFrame(paint)
+    }
+    paint()
+    return () => cancelAnimationFrame(frame)
+  }, [playing, station])
+
+  return (
+    <div className="grid gap-1.5">
+      <div ref={bar} role="progressbar" aria-label="Posição na faixa" aria-valuemin={0} aria-valuemax={Math.floor(trackDuration())} className="cp-progress">
+        <div ref={fill} className="cp-progress-fill" />
+      </div>
+      <div className="flex items-baseline justify-between gap-4 text-lg text-ink-3">
+        <span ref={elapsed} className="font-mono tabular-nums">0:00</span>
+        <p role="status" className="min-w-0 truncate text-ink-2">{message}</p>
+        <span ref={remaining} className="font-mono tabular-nums">−0:00</span>
+      </div>
+    </div>
+  )
+}
+
+/** Player da estação no estilo "tocando agora" do carro: capa, faixa, progresso e transporte. */
 function Player({ onOpenLab }: CentralUIProps) {
   const station = useRadio((s) => s.station)
   const playing = useRadio((s) => s.playing)
   const starting = useRadio((s) => s.starting)
   const volume = useRadio((s) => s.volume)
-  const message = useRadio((s) => s.message)
   const ready = useRadio((s) => s.prep.status === 'ready')
   const set = useRadio((s) => s.set)
   const s = STATIONS[station]
   const track = RadioMusic.tracks[station]
+  const other = STATIONS[station === 0 ? 1 : 0]
+  const switchStation = () => {
+    touchFeedback()
+    selectStation(other.id)
+  }
   return (
-    <div className="flex h-full flex-col gap-5 p-7" style={{ '--station': s.color } as React.CSSProperties}>
+    <div className="flex h-full flex-col gap-4 p-6" style={{ '--station': s.color } as React.CSSProperties}>
       <div className="flex items-center justify-between">
-        <button type="button" onClick={() => set({ radioScreen: 'choices' })} className="hmi-button h-14 gap-1 pr-5 pl-3 text-2xl">
-          <ChevronLeft size={22} aria-hidden="true" /> Estações
+        <button type="button" onClick={() => set({ radioScreen: 'choices' })} className="cp-back">
+          <ChevronLeft size={30} aria-hidden="true" /> Estações
         </button>
         <button type="button" disabled={!ready} onClick={onOpenLab} data-lab-opener className="hmi-button h-14 px-5 text-2xl">
           Visualizar Fourier ↗
         </button>
       </div>
 
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-xl font-semibold tracking-[0.12em] text-ink-2 uppercase">{s.mode} · {s.name}</p>
-          <p className="font-cond leading-none font-semibold" style={{ color: s.color }}>
-            <span className="text-[120px]">{s.carrier / 1000}</span>
-            <span className="ml-2 text-4xl">kHz</span>
+      <div className="flex items-center gap-6">
+        <img src={track.cover} alt="" width={176} height={176} className="cp-artwork" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-lg font-semibold tracking-[0.12em] uppercase" style={{ color: s.color }}>{s.mode} · {s.name}</p>
+          <h3 className="mt-1 truncate text-4xl font-bold text-ink">{track.title}</h3>
+          <p className="truncate text-2xl text-ink-2">{track.credit}</p>
+          <p className="font-cond mt-2 leading-none font-semibold" style={{ color: s.color }}>
+            <span className="text-6xl">{s.carrier / 1000}</span>
+            <span className="ml-1.5 text-3xl">kHz</span>
           </p>
         </div>
+      </div>
+
+      {ready ? <TrackProgress /> : <PrepBar />}
+
+      <div className="flex items-center justify-center gap-10">
+        <button type="button" aria-label={`Estação anterior: ${other.name}`} onClick={switchStation} className="cp-transport">
+          <SkipBack size={44} fill="currentColor" aria-hidden="true" />
+        </button>
         <button
           type="button"
           aria-label={playing ? 'Pausar' : 'Ouvir estação'}
@@ -197,24 +260,17 @@ function Player({ onOpenLab }: CentralUIProps) {
           }}
           className="play-button"
         >
-          {playing ? <Pause size={44} aria-hidden="true" /> : <Play size={44} aria-hidden="true" className="ml-1" />}
+          {playing ? <Pause size={64} fill="currentColor" aria-hidden="true" /> : <Play size={64} fill="currentColor" aria-hidden="true" className="ml-1.5" />}
         </button>
-      </div>
-
-      <div className="flex items-center gap-4 rounded-xl border border-white/8 bg-white/4 p-3">
-        <img src={track.cover} alt="" width={64} height={64} className="size-16 rounded-lg object-cover" />
-        <div className="min-w-0">
-          <h3 className="truncate text-3xl font-semibold text-ink">{track.title}</h3>
-          <p className="truncate text-2xl text-ink-2">{track.credit} · {track.instrument}</p>
-        </div>
+        <button type="button" aria-label={`Próxima estação: ${other.name}`} onClick={switchStation} className="cp-transport">
+          <SkipForward size={44} fill="currentColor" aria-hidden="true" />
+        </button>
       </div>
 
       <TuningDial />
 
-      <PrepBar />
-
       <div className="mt-auto flex items-center gap-4">
-        <Volume2 size={26} aria-hidden="true" className="shrink-0 text-ink-2" />
+        <Volume1 size={26} aria-hidden="true" className="shrink-0 text-ink-2" />
         <label htmlFor="volume" className="sr-only">Volume</label>
         <input
           id="volume"
@@ -223,11 +279,11 @@ function Player({ onOpenLab }: CentralUIProps) {
           max={100}
           value={volume}
           onChange={(e) => setVolume(Number(e.target.value))}
-          className="range w-full"
+          className="range cp-volume w-full"
         />
-        <output htmlFor="volume" className="w-20 text-right font-mono text-xl text-ink-2">{volume}%</output>
+        <Volume2 size={26} aria-hidden="true" className="shrink-0 text-ink-2" />
+        <output htmlFor="volume" className="w-16 text-right font-mono text-xl text-ink-3">{volume}%</output>
       </div>
-      <p role="status" className="min-h-8 text-2xl text-ink-2">{message}</p>
     </div>
   )
 }

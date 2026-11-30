@@ -100,6 +100,9 @@ export function position(): number {
 
 export const positionIndex = () => Math.floor(position() * RadioDSP.fs)
 
+/** Duração da faixa (s); as duas estações têm o mesmo comprimento. Zero antes do preparo. */
+export const trackDuration = () => (data ? data.stations[0].audio.length / RadioDSP.fs : 0)
+
 function stopSource() {
   if (source) {
     source.stop()
